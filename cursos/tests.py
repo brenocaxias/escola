@@ -150,6 +150,141 @@ class ServirMaterialTests(BaseTestCase):
         self.assertEqual(resp.status_code, 404)
 
 
+class LayoutTests(BaseTestCase):
+    def test_home_lista_cursos_com_link(self):
+        resp = self.client.get(reverse('home'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, reverse('detalhe_curso', args=[self.curso.slug]))
+        self.assertContains(resp, 'cursos/css/emg.css')
+        self.assertContains(resp, 'Área do Aluno')
+
+    def test_navbar_mostra_painel_apenas_para_coordenador(self):
+        self.client.force_login(self.aluno_user)
+        self.assertNotContains(self.client.get(reverse('home')), reverse('painel_coordenador'))
+        self.client.force_login(self.coordenador)
+        self.assertContains(self.client.get(reverse('home')), reverse('painel_coordenador'))
+
+    def test_mensagem_aparece_uma_vez_no_painel(self):
+        self.client.force_login(self.coordenador)
+        resp = self.client.post(
+            reverse('excluir_material', args=[self.material.id]), follow=True,
+        )
+        self.assertContains(resp, 'Material excluído.', count=1)
+        self.assertContains(resp, 'alert-success')
+
+
+class AreaAlunoTests(BaseTestCase):
+    def test_login_mostra_erro_e_preserva_next(self):
+        destino = reverse('detalhe_curso', args=[self.curso.slug])
+        resp = self.client.post(reverse('login'), {
+            'username': 'aluno', 'password': 'errada', 'next': destino,
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'form-error')
+        self.assertContains(resp, f'name="next" value="{destino}"')
+
+    def test_login_com_next_volta_para_o_curso(self):
+        destino = reverse('detalhe_curso', args=[self.curso.slug])
+        resp = self.client.post(reverse('login'), {
+            'username': 'aluno', 'password': 'senha123', 'next': destino,
+        })
+        self.assertRedirects(resp, destino)
+
+    def test_index_mostra_contagens_e_selo(self):
+        self.client.force_login(self.aluno_user)
+        resp = self.client.get(reverse('index'))
+        curso = resp.context['cursos'][0]
+        self.assertEqual((curso.total_modulos, curso.total_materiais), (1, 1))
+        self.assertContains(resp, 'Matriculado')
+        self.assertNotContains(resp, 'Flauta')
+
+    def test_detalhe_usa_proxy_para_visualizar_e_baixar(self):
+        Material.objects.create(modulo=self.modulo, titulo='Aula YT', tipo='link',
+                                link_externo='https://youtu.be/xyz')
+        self.client.force_login(self.aluno_user)
+        resp = self.client.get(reverse('detalhe_curso', args=[self.curso.slug]))
+        url = reverse('servir_material', args=[self.material.id])
+        self.assertContains(resp, f'href="{url}"')
+        self.assertContains(resp, f'href="{url}?download=1"')
+        self.assertContains(resp, 'https://www.youtube.com/embed/xyz')
+        self.assertContains(resp, 'tipo-youtube')
+
+    def test_download_forca_attachment(self):
+        self.client.force_login(self.aluno_user)
+        url = reverse('servir_material', args=[self.material.id])
+        self.assertTrue(self.client.get(url + '?download=1')['Content-Disposition'].startswith('attachment'))
+        self.assertTrue(self.client.get(url)['Content-Disposition'].startswith('inline'))
+
+    def test_tipo_exibicao(self):
+        def m(**kw):
+            return Material(modulo=self.modulo, titulo='x', **kw)
+        self.assertEqual(m(tipo='link', link_externo='https://youtube.com/watch?v=1').tipo_exibicao, 'youtube')
+        self.assertEqual(m(tipo='link', link_externo='https://drive.google.com/file/d/1/view').tipo_exibicao, 'drive')
+        self.assertEqual(m(tipo='pdf', link_externo='https://exemplo.com/a.pdf').tipo_exibicao, 'link')
+        self.assertEqual(self.material.tipo_exibicao, 'pdf')
+
+
+class GestaoTests(BaseTestCase):
+    def test_todas_as_telas_de_gestao_renderizam(self):
+        self.client.force_login(self.coordenador)
+        urls = [
+            reverse('painel_coordenador'),
+            reverse('cadastrar_aluno'),
+            reverse('editar_aluno', args=[self.aluno_user.id]),
+            reverse('cadastrar_curso'),
+            reverse('cadastrar_modulo'),
+            reverse('upload_material'),
+            reverse('editar_material', args=[self.material.id]),
+            reverse('gerenciar_galeria'),
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                resp = self.client.get(url)
+                self.assertEqual(resp.status_code, 200)
+                self.assertContains(resp, 'input-glass')
+
+    def test_painel_metricas_e_exclusao_sem_js_inline(self):
+        self.material.titulo = "Partitura d'O Guarani"
+        self.material.save()
+        self.client.force_login(self.coordenador)
+        resp = self.client.get(reverse('painel_coordenador'))
+        self.assertEqual(resp.context['total_alunos'], 1)
+        self.assertEqual(resp.context['total_materiais'], 1)
+        self.assertNotContains(resp, 'onsubmit=')
+        self.assertContains(resp, 'data-confirm="Excluir o material “Partitura d&#x27;O Guarani”?')
+        self.assertContains(resp, 'id="confirm-dialog"')
+
+    def test_painel_busca_por_email(self):
+        self.aluno_user.email = 'fulano@exemplo.com'
+        self.aluno_user.save()
+        self.client.force_login(self.coordenador)
+        resp = self.client.get(reverse('painel_coordenador'), {'search': 'fulano@'})
+        self.assertEqual(list(resp.context['alunos']), [self.aluno_user])
+
+    def test_atalhos_preenchem_curso_e_modulo(self):
+        self.client.force_login(self.coordenador)
+        resp = self.client.get(reverse('cadastrar_modulo'), {'curso': self.curso.id})
+        self.assertEqual(str(resp.context['form']['curso'].value()), str(self.curso.id))
+        resp = self.client.get(reverse('upload_material'), {'modulo': self.modulo.id})
+        self.assertEqual(str(resp.context['form']['modulo'].value()), str(self.modulo.id))
+
+    def test_erro_de_formulario_aparece_destacado(self):
+        self.client.force_login(self.coordenador)
+        resp = self.client.post(reverse('upload_material'), {'titulo': 'Sem nada', 'tipo': 'pdf', 'modulo': self.modulo.id})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'form-error')
+        self.assertContains(resp, 'Forneça um arquivo ou um link externo')
+
+    def test_css_e_js_tem_versao_para_evitar_cache_antigo(self):
+        resp = self.client.get(reverse('home'))
+        self.assertRegex(resp.content.decode(), r'cursos/css/emg\.css\?v=\d+')
+        self.assertRegex(resp.content.decode(), r'cursos/js/emg\.js\?v=\d+')
+
+    def test_dialogo_de_confirmacao_so_para_staff(self):
+        self.client.force_login(self.aluno_user)
+        self.assertNotContains(self.client.get(reverse('home')), 'id="confirm-dialog"')
+
+
 class EmbedTests(TestCase):
     def test_conversoes(self):
         self.assertEqual(converter_para_embed('https://www.youtube.com/watch?v=abc&t=1'),

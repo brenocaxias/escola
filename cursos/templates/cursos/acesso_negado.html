@@ -1,19 +1,28 @@
 {% extends 'cursos/base.html' %}
 
+{% block titulo %}Acesso restrito · Escola de Música de Groaíras{% endblock %}
+
 {% block conteudo %}
-<center style="margin-top: 100px;">
-    <div class="glass-card" style="padding: 50px; max-width: 500px; border: 2px solid #ff4757;">
-        <h1 style="color: #ff4757;">Acesso Restrito 🚫</h1>
-        <p style="color: #ccc; font-size: 1.1rem;">
+<div class="auth-wrap">
+    <div class="glass-card auth-card" role="alert">
+        <div class="auth-icon auth-icon--danger" aria-hidden="true"><i class="fas fa-lock"></i></div>
+        <h1>Acesso restrito</h1>
+        <p class="auth-sub" style="margin-bottom: 1rem;">
             {{ mensagem|default:"Você não tem permissão para acessar este material." }}
         </p>
         {% if curso %}
-        <p>Para acessar as aulas de <strong>{{ curso.nome }}</strong>, entre em contato com a coordenação em Groaíras.</p>
+            <p class="text-muted">
+                Para acessar as aulas de <strong style="color: var(--text);">{{ curso.nome }}</strong>,
+                entre em contato com a coordenação em Groaíras.
+            </p>
         {% endif %}
-        <br>
-        <a href="{% url 'index' %}" style="color: #a29bfe; text-decoration: none; font-weight: bold;">
-            ← Voltar para Meus Cursos
-        </a>
+
+        <div class="auth-actions">
+            <a href="{% url 'index' %}" class="btn btn-primary">
+                <i class="fas fa-th-large" aria-hidden="true"></i> Meus cursos
+            </a>
+            <a href="{% url 'home' %}" class="btn btn-ghost">Página inicial</a>
+        </div>
     </div>
-</center>
+</div>
 {% endblock %}

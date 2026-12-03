@@ -1,0 +1,19 @@
+{% comment %}
+Renderiza um campo de formulário no padrão da gestão.
+Uso: {% include 'cursos/partials/campo.html' with field=form.titulo %}
+O widget mantém as classes definidas em cursos/forms.py (input-glass).
+{% endcomment %}
+{% if field.is_hidden %}
+    {{ field }}
+{% else %}
+    <div class="field{% if field.errors %} has-error{% endif %}{% if field.widget_type == 'checkboxselectmultiple' or field.widget_type == 'textarea' or field.widget_type == 'file' %} field--full{% endif %}">
+        {% if field.widget_type == 'checkboxselectmultiple' %}
+            <span class="form-label" id="{{ field.auto_id }}_label">{{ field.label }}{% if field.field.required %}<span class="required" aria-hidden="true">*</span>{% endif %}</span>
+        {% else %}
+            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required" aria-hidden="true">*</span>{% endif %}</label>
+        {% endif %}
+        {{ field }}
+        {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+        {% for erro in field.errors %}<div class="field-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> {{ erro }}</div>{% endfor %}
+    </div>
+{% endif %}

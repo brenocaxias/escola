@@ -1,140 +1,239 @@
 {% extends 'cursos/base.html' %}
-{% load static %}
+
+{% block titulo %}{{ curso.nome }} · Escola de Música de Groaíras{% endblock %}
 
 {% block conteudo %}
-<div class="main-container">
-    <h1 style="color: {{ curso.cor_neon }}; text-shadow: 0 0 10px {{ curso.cor_neon }}55;">{{ curso.nome }}</h1>
-    <p style="color: #888; margin-bottom: 30px;">Conteúdo e materiais de apoio</p>
+<div style="--curso-cor: {{ curso.cor_neon }};">
 
-    <div style="display: grid; gap: 30px;">
-        {% for modulo in modulos %}
-            <div class="modulo-section">
-                <h2 style="color: #fff; border-left: 4px solid {{ curso.cor_neon }}; padding-left: 15px; margin-bottom: 20px;">
-                    {{ modulo.titulo }}
-                </h2>
-
-                {% if modulo.descricao %}
-                    <p style="color: #888; margin: -10px 0 20px 19px;">{{ modulo.descricao }}</p>
+    {# ======================= CABEÇALHO DO CURSO ======================= #}
+    <header class="curso-hero" style="--curso-cor: {{ curso.cor_neon }};">
+        {% if curso.imagem_fundo %}
+            <div class="curso-hero-bg" style="background-image: url('{{ curso.imagem_fundo.url }}');" aria-hidden="true"></div>
+        {% endif %}
+        <div class="container">
+            <a href="{% url 'index' %}" class="back-link"><i class="fas fa-arrow-left" aria-hidden="true"></i> Meus cursos</a>
+            <span class="eyebrow" style="color: var(--curso-cor);">Curso</span>
+            <h1>{{ curso.nome }}</h1>
+            {% if curso.descricao %}<p>{{ curso.descricao }}</p>{% endif %}
+            <div class="curso-meta">
+                <span><i class="fas fa-layer-group" aria-hidden="true"></i>{{ modulos|length }} módulo{{ modulos|length|pluralize }}</span>
+                {% if user.is_staff %}
+                    <span class="badge badge--staff"><i class="fas fa-user-shield" aria-hidden="true"></i> Acesso de coordenação</span>
+                {% else %}
+                    <span class="badge"><i class="fas fa-circle-check" aria-hidden="true"></i> Matriculado</span>
                 {% endif %}
+            </div>
+        </div>
+    </header>
 
-                {# --- AULAS DO MÓDULO --- #}
-                {% for aula in modulo.aulas.all %}
-                    <div class="glass-card" style="padding: 20px; margin-bottom: 15px; border: 1px solid {{ curso.cor_neon }}44;">
-                        <h3 style="margin: 0 0 10px; font-size: 1.1rem; color: #fff;">
-                            <i class="fas fa-chalkboard-teacher" style="color: {{ curso.cor_neon }};"></i>
-                            Aula {{ aula.ordem }} — {{ aula.titulo }}
-                        </h3>
-                        <div style="color: #ccc; line-height: 1.6;">{{ aula.conteudo_texto|linebreaks }}</div>
-                        {% if aula.embed_url %}
-                            <div style="margin-top: 15px; position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px;">
-                                <iframe src="{{ aula.embed_url }}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
-                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                        allowfullscreen></iframe>
+    <div class="container curso-layout">
+
+        {# ======================= NAVEGAÇÃO DE MÓDULOS ===================== #}
+        {% if modulos %}
+            <nav class="modulo-nav" aria-label="Módulos do curso">
+                <h2 class="modulo-nav-title">Módulos</h2>
+                <ol>
+                    {% for modulo in modulos %}
+                        <li>
+                            <a href="#modulo-{{ modulo.id }}" data-modulo-link>
+                                <span class="modulo-num">{{ forloop.counter }}</span>
+                                <span>{{ modulo.titulo }}</span>
+                                {% with na=modulo.aulas.all|length nm=modulo.materiais.all|length %}
+                                    <span class="modulo-count" title="Aulas e materiais">{{ na|add:nm }}</span>
+                                {% endwith %}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </nav>
+        {% endif %}
+
+        {# ======================= CONTEÚDO ================================= #}
+        <div>
+            {% for modulo in modulos %}
+                <section id="modulo-{{ modulo.id }}" class="modulo-section" data-modulo-section aria-labelledby="modulo-titulo-{{ modulo.id }}">
+                    <div class="modulo-head">
+                        <span class="modulo-num" aria-hidden="true">{{ forloop.counter }}</span>
+                        <div>
+                            <h2 id="modulo-titulo-{{ modulo.id }}">{{ modulo.titulo }}</h2>
+                            {% if modulo.descricao %}<p>{{ modulo.descricao }}</p>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="modulo-items">
+
+                        {# ---------- Aulas ---------- #}
+                        {% for aula in modulo.aulas.all %}
+                            <article class="item-card tipo-aula">
+                                <div class="item-head">
+                                    <span class="item-icon" aria-hidden="true"><i class="fas fa-chalkboard-user"></i></span>
+                                    <div class="item-info">
+                                        <span class="item-tipo">Aula {{ aula.ordem }}</span>
+                                        <h3>{{ aula.titulo }}</h3>
+                                    </div>
+                                </div>
+                                {% if aula.conteudo_texto %}
+                                    <div class="item-body">{{ aula.conteudo_texto|linebreaks }}</div>
+                                {% endif %}
+                                {% if aula.embed_url %}
+                                    <div class="player">
+                                        <iframe src="{{ aula.embed_url }}" title="Vídeo da aula: {{ aula.titulo }}" loading="lazy"
+                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                allowfullscreen></iframe>
+                                    </div>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+
+                        {# ---------- Materiais ---------- #}
+                        {% for material in modulo.materiais.all %}
+                            {% with tipo=material.tipo_exibicao %}
+                            <article class="item-card tipo-{{ tipo }}">
+                                <div class="item-head">
+                                    <span class="item-icon" aria-hidden="true">
+                                        {% if tipo == 'pdf' %}<i class="fas fa-file-pdf"></i>
+                                        {% elif tipo == 'video' %}<i class="fas fa-circle-play"></i>
+                                        {% elif tipo == 'imagem' %}<i class="fas fa-image"></i>
+                                        {% elif tipo == 'youtube' %}<i class="fab fa-youtube"></i>
+                                        {% elif tipo == 'drive' %}<i class="fab fa-google-drive"></i>
+                                        {% elif tipo == 'link' %}<i class="fas fa-link"></i>
+                                        {% else %}<i class="fas fa-file"></i>{% endif %}
+                                    </span>
+
+                                    <div class="item-info">
+                                        <span class="item-tipo">
+                                            {% if tipo == 'pdf' %}PDF / Partitura
+                                            {% elif tipo == 'video' %}Vídeo
+                                            {% elif tipo == 'imagem' %}Imagem
+                                            {% elif tipo == 'youtube' %}YouTube
+                                            {% elif tipo == 'drive' %}Google Drive
+                                            {% elif tipo == 'link' %}Link externo
+                                            {% else %}Arquivo{% endif %}
+                                        </span>
+                                        <h3>{{ material.titulo }}</h3>
+                                    </div>
+
+                                    <div class="item-actions">
+                                        {% if tipo == 'youtube' or tipo == 'drive' or tipo == 'link' %}
+                                            <a href="{{ material.link_externo }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+                                                <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                                                {% if tipo == 'youtube' %}Abrir no YouTube{% elif tipo == 'drive' %}Abrir no Drive{% else %}Abrir link{% endif %}
+                                            </a>
+                                        {% elif material.arquivo %}
+                                            {% if tipo != 'video' %}
+                                                <a href="{% url 'servir_material' material.id %}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+                                                    <i class="fas fa-eye" aria-hidden="true"></i> Visualizar
+                                                </a>
+                                            {% endif %}
+                                            <a href="{% url 'servir_material' material.id %}?download=1" class="btn btn-primary btn-sm">
+                                                <i class="fas fa-download" aria-hidden="true"></i> Baixar
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                {# ----- Visualização embutida ----- #}
+                                {% if tipo == 'youtube' %}
+                                    <div class="player">
+                                        <iframe src="{{ material.embed_url }}" title="{{ material.titulo }}" loading="lazy"
+                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                allowfullscreen></iframe>
+                                    </div>
+
+                                {% elif tipo == 'drive' %}
+                                    <div class="player player--doc">
+                                        <iframe src="{{ material.embed_url }}" title="{{ material.titulo }}" loading="lazy" allowfullscreen></iframe>
+                                    </div>
+
+                                {% elif material.arquivo and tipo == 'video' %}
+                                    {# Vídeo direto do storage: permite avançar/voltar (Range) #}
+                                    <div class="player">
+                                        <video controls preload="metadata" controlsList="nodownload" playsinline>
+                                            <source src="{{ material.url_corrigida }}" type="video/mp4">
+                                            Seu navegador não suporta a reprodução deste vídeo.
+                                        </video>
+                                    </div>
+
+                                {% elif material.arquivo and tipo == 'imagem' %}
+                                    <a href="{% url 'servir_material' material.id %}" target="_blank" rel="noopener" class="media-image"
+                                       aria-label="Abrir imagem em tamanho real: {{ material.titulo }}">
+                                        <img src="{% url 'servir_material' material.id %}" alt="{{ material.titulo }}" loading="lazy">
+                                    </a>
+
+                                {% elif material.arquivo and tipo == 'pdf' %}
+                                    <details class="preview" data-preview>
+                                        <summary><i class="fas fa-chevron-right" aria-hidden="true"></i> Pré-visualizar aqui</summary>
+                                        <div class="player player--doc">
+                                            <iframe data-src="{% url 'servir_material' material.id %}" title="PDF: {{ material.titulo }}"></iframe>
+                                        </div>
+                                    </details>
+                                {% endif %}
+                            </article>
+                            {% endwith %}
+                        {% endfor %}
+
+                        {% if not modulo.aulas.all and not modulo.materiais.all %}
+                            <div class="empty-state" style="padding: 1.75rem;">
+                                <i class="fas fa-hourglass-half" aria-hidden="true"></i>
+                                Os conteúdos deste módulo serão publicados em breve.
                             </div>
                         {% endif %}
                     </div>
-                {% endfor %}
-
-                <div style="display: grid; gap: 15px;">
-                    {% for material in modulo.materiais.all %}
-                        <div class="glass-card" style="padding: 20px; border: 1px solid rgba(255,255,255,0.1);">
-
-                            {# --- CABEÇALHO DO CARD --- #}
-                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                                
-                                {# Ícone + Título #}
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    {% if material.tipo_arquivo == 'link' %}
-                                        <i class="fab fa-youtube" style="font-size: 1.8rem; color: #ff0000;"></i>
-                                    {% elif material.tipo_arquivo == 'video' %}
-                                        <i class="fas fa-play-circle" style="font-size: 1.8rem; color: {{ curso.cor_neon }};"></i>
-                                    {% elif material.tipo_arquivo == 'pdf' %}
-                                        <i class="fas fa-file-pdf" style="font-size: 1.8rem; color: #ff4757;"></i>
-                                    {% elif material.tipo_arquivo == 'imagem' %}
-                                        <i class="fas fa-image" style="font-size: 1.8rem; color: #00d2d3;"></i>
-                                    {% else %}
-                                        <i class="fas fa-file-alt" style="font-size: 1.8rem; color: #aaa;"></i>
-                                    {% endif %}
-                                    <h3 style="margin: 0; font-size: 1.1rem; color: #eee;">{{ material.titulo }}</h3>
-                                </div>
-
-                                {# Botões de ação #}
-                                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-
-                                    {% if material.tipo_arquivo == 'pdf' %}
-                                        {# PDF: abre em nova aba + baixar #}
-                                        <a href="{{ material.url_corrigida }}" target="_blank"
-                                           class="btn-entrar"
-                                           style="text-decoration: none; font-size: 0.8rem; padding: 8px 16px; background: #ff4757; border: none; color: #fff;">
-                                            <i class="fas fa-file-pdf"></i> ABRIR PDF
-                                        </a>
-                                        <a href="{{ material.url_corrigida }}" download
-                                           class="btn-entrar"
-                                           style="text-decoration: none; font-size: 0.8rem; padding: 8px 16px; background: rgba(255,255,255,0.1); border: 1px solid {{ curso.cor_neon }}; color: #fff;">
-                                            <i class="fas fa-download"></i> BAIXAR
-                                        </a>
-
-                                    {% elif material.tipo_arquivo == 'link' %}
-                                        {# Link externo: abre em nova aba #}
-                                        <a href="{{ material.link_externo }}" target="_blank"
-                                           class="btn-entrar"
-                                           style="text-decoration: none; font-size: 0.8rem; padding: 8px 16px; background: {{ curso.cor_neon }}; border: none; color: #000; font-weight: bold;">
-                                            <i class="fas fa-external-link-alt"></i> ABRIR
-                                        </a>
-
-                                    {% elif material.arquivo %}
-                                        {# Vídeo / Imagem / Outro: baixar #}
-                                        <a href="{{ material.url_corrigida }}" download
-                                           class="btn-entrar"
-                                           style="text-decoration: none; font-size: 0.8rem; padding: 8px 16px; background: rgba(255,255,255,0.1); border: 1px solid {{ curso.cor_neon }}; color: #fff;">
-                                            <i class="fas fa-download"></i> BAIXAR
-                                        </a>
-                                    {% endif %}
-
-                                </div>
-                            </div>
-
-                            {# --- ÁREA DE VISUALIZAÇÃO (só para vídeo, imagem e link) --- #}
-                            {% if material.tipo_arquivo == 'link' %}
-                                <div style="margin-top: 15px; position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px;">
-                                    <iframe src="{{ material.embed_url }}"
-                                            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
-                                            allowfullscreen loading="lazy"></iframe>
-                                </div>
-
-                            {% elif material.tipo_arquivo == 'video' %}
-                                <div style="margin-top: 15px;">
-                                    <video controls controlsList="nodownload" style="width: 100%; border-radius: 8px; display: block;">
-                                        <source src="{{ material.url_corrigida }}" type="video/mp4">
-                                        Seu navegador não suporta vídeos.
-                                    </video>
-                                </div>
-
-                            {% elif material.tipo_arquivo == 'imagem' %}
-                                <div style="margin-top: 15px; text-align: center;">
-                                    <img src="{{ material.url_corrigida }}"
-                                         style="max-width: 100%; max-height: 500px; border-radius: 8px;"
-                                         alt="{{ material.titulo }}">
-                                </div>
-
-                            {% elif material.tipo_arquivo == 'pdf' %}
-                                {# PDF: mostra prévia estática em vez de tentar embed #}
-                                <div style="margin-top: 15px; background: rgba(255,71,87,0.08); border: 1px solid rgba(255,71,87,0.3); border-radius: 8px; padding: 20px; text-align: center;">
-                                    <i class="fas fa-file-pdf" style="font-size: 2.5rem; color: #ff4757; margin-bottom: 10px; display: block;"></i>
-                                    <p style="color: #aaa; margin-bottom: 15px; font-size: 0.9rem;">
-                                        Clique em <strong style="color:#ff4757;">ABRIR PDF</strong> para visualizar no seu navegador,<br>
-                                        ou em <strong style="color:#fff;">BAIXAR</strong> para salvar no seu dispositivo.
-                                    </p>
-                                </div>
-                            {% endif %}
-
-                        </div>
-                    {% empty %}
-                        <p style="color: #555; font-style: italic; margin-left: 20px;">Nenhum material neste módulo.</p>
-                    {% endfor %}
+                </section>
+            {% empty %}
+                <div class="empty-state">
+                    <i class="fas fa-book-open" aria-hidden="true"></i>
+                    Este curso ainda não tem módulos publicados.
                 </div>
-            </div>
-        {% endfor %}
+            {% endfor %}
+        </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    // Pré-visualização de PDF: só carrega o iframe quando o aluno abre
+    document.querySelectorAll('[data-preview]').forEach(function (det) {
+        det.addEventListener('toggle', function () {
+            var frame = det.querySelector('iframe[data-src]');
+            if (det.open && frame && !frame.getAttribute('src')) frame.src = frame.dataset.src;
+        });
+    });
+
+    // Destaca o módulo visível na navegação
+    var links = document.querySelectorAll('[data-modulo-link]');
+    var secoes = document.querySelectorAll('[data-modulo-section]');
+    if (!links.length || !('IntersectionObserver' in window)) return;
+
+    function ativar(id) {
+        links.forEach(function (link) {
+            var ativo = link.getAttribute('href') === '#' + id;
+            link.classList.toggle('is-active', ativo);
+            if (ativo) {
+                link.setAttribute('aria-current', 'true');
+                // Mantém o módulo ativo visível na barra horizontal (mobile)
+                var barra = link.closest('ol');
+                if (barra && barra.scrollWidth > barra.clientWidth) {
+                    barra.scrollTo({ left: link.offsetLeft - 16, behavior: 'smooth' });
+                }
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        });
+    }
+
+    var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            if (entry.isIntersecting) ativar(entry.target.id);
+        });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+
+    secoes.forEach(function (s) { observer.observe(s); });
+    ativar(secoes[0].id);
+})();
+</script>
 {% endblock %}

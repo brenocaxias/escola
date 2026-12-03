@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
+from django.db.models import Count, Prefetch, Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -14,7 +14,7 @@ from .forms import (
     CadastroAlunoForm, CursoForm, EditarAlunoForm, FotoGaleriaForm,
     MaterialForm, ModuloForm,
 )
-from .models import Aluno, Curso, Galeria, Material
+from .models import Aluno, Curso, Galeria, Material, Modulo
 
 
 # ---------------------------------------------------------------------------
@@ -49,16 +49,18 @@ def _pode_ver_curso(user, curso):
 # ---------------------------------------------------------------------------
 
 def index(request):
-    if not request.user.is_authenticated:
-        cursos = Curso.objects.all()
-        return render(request, 'cursos/index.html', {'cursos': cursos})
-
-    if _is_coordenador(request.user):
+    # Visitante vê o catálogo; coordenador vê tudo; aluno vê só as matrículas.
+    if not request.user.is_authenticated or _is_coordenador(request.user):
         cursos = Curso.objects.all()
     elif hasattr(request.user, 'aluno'):
         cursos = request.user.aluno.cursos_matriculados.all()
     else:
         cursos = Curso.objects.none()
+
+    cursos = cursos.annotate(
+        total_modulos=Count('modulos', distinct=True),
+        total_materiais=Count('modulos__materiais', distinct=True),
+    ).order_by('nome')
 
     return render(request, 'cursos/index.html', {'cursos': cursos})
 
@@ -86,7 +88,8 @@ def login_sucesso(request):
 
 def home(request):
     fotos_galeria = Galeria.objects.all().order_by('-data_postagem')
-    return render(request, 'cursos/home.html', {'fotos': fotos_galeria})
+    cursos = Curso.objects.all().order_by('nome')
+    return render(request, 'cursos/home.html', {'fotos': fotos_galeria, 'cursos': cursos})
 
 
 # ---------------------------------------------------------------------------
@@ -96,7 +99,8 @@ def home(request):
 @login_required
 def servir_material(request, material_id):
     """
-    Entrega o arquivo do material pelo próprio site (útil para iframes),
+    Entrega o arquivo do material pelo próprio site (útil para iframes e
+    para o botão "Baixar": ?download=1 força o download),
     lendo direto do storage configurado (B2 ou disco local) em blocos,
     sem carregar o arquivo inteiro na memória.
     Só permite acesso a coordenadores ou alunos matriculados no curso.
@@ -117,7 +121,7 @@ def servir_material(request, material_id):
     content_type, _ = mimetypes.guess_type(material.arquivo.name)
     return FileResponse(
         arquivo,
-        as_attachment=False,
+        as_attachment=request.GET.get('download') == '1',
         filename=material.arquivo.name.rsplit('/', 1)[-1],
         content_type=content_type or 'application/octet-stream',
     )
@@ -131,20 +135,44 @@ def servir_material(request, material_id):
 def painel_coordenador(request):
     busca = request.GET.get('search', '').strip()
 
-    alunos_qs = User.objects.filter(aluno__isnull=False)
+    alunos_base = User.objects.filter(aluno__isnull=False)
+    alunos_qs = (
+        alunos_base
+        .select_related('aluno')
+        .prefetch_related('aluno__cursos_matriculados')
+        .order_by('first_name', 'username')
+    )
     if busca:
         alunos_qs = alunos_qs.filter(
-            Q(username__icontains=busca) | Q(first_name__icontains=busca)
+            Q(username__icontains=busca) | Q(first_name__icontains=busca) | Q(email__icontains=busca)
         )
 
-    materiais = Material.objects.all().order_by('-data_upload')
-    cursos = Curso.objects.all()
+    materiais = Material.objects.select_related('modulo__curso').order_by('-data_upload')
+
+    cursos = (
+        Curso.objects
+        .annotate(
+            total_modulos=Count('modulos', distinct=True),
+            total_materiais=Count('modulos__materiais', distinct=True),
+            total_alunos=Count('aluno', distinct=True),
+        )
+        .prefetch_related(Prefetch(
+            'modulos',
+            queryset=Modulo.objects.annotate(total_materiais=Count('materiais')).order_by('ordem'),
+        ))
+        .order_by('nome')
+    )
 
     return render(request, 'cursos/painel_coordenador.html', {
         'alunos': alunos_qs,
         'materiais': materiais,
         'cursos': cursos,
         'busca': busca,
+        'total_alunos': alunos_base.count(),
+        'total_cursos': Curso.objects.count(),
+        'total_modulos': Modulo.objects.count(),
+        'total_materiais': Material.objects.count(),
+        'total_fotos': Galeria.objects.count(),
     })
 
 
@@ -214,7 +242,8 @@ def upload_material(request):
             messages.success(request, 'Material enviado com sucesso.')
             return redirect('painel_coordenador')
     else:
-        form = MaterialForm()
+        # ?modulo=<id> pré-seleciona o módulo (atalho vindo do painel)
+        form = MaterialForm(initial={'modulo': request.GET.get('modulo')})
     return render(request, 'cursos/upload_material.html', {'form': form})
 
 
@@ -271,7 +300,8 @@ def cadastrar_modulo(request):
             messages.success(request, 'Módulo criado com sucesso.')
             return redirect('painel_coordenador')
     else:
-        form = ModuloForm()
+        # ?curso=<id> pré-seleciona o curso (atalho vindo do painel)
+        form = ModuloForm(initial={'curso': request.GET.get('curso')})
     return render(request, 'cursos/cadastrar_modulo.html', {'form': form})
 
 

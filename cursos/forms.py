@@ -174,7 +174,11 @@ class FotoGaleriaForm(forms.ModelForm):
                 'class': 'input-glass',
                 'placeholder': 'Título da foto',
             }),
-            'imagem': forms.FileInput(attrs={'class': 'input-glass'}),
+            'imagem': forms.FileInput(attrs={
+                'class': 'input-glass',
+                'accept': 'image/*',
+                'data-preview-target': '#preview-foto',
+            }),
         }
 
 
@@ -200,7 +204,7 @@ class CursoForm(forms.ModelForm):
                 'placeholder': 'Descrição do curso...',
                 'rows': 3,
             }),
-            'imagem_fundo': forms.FileInput(attrs={'class': 'input-glass'}),
+            'imagem_fundo': forms.FileInput(attrs={'class': 'input-glass', 'accept': 'image/*'}),
             'cor_neon': forms.TextInput(attrs={
                 'class': 'input-glass',
                 'type': 'color',  # Abre seletor de cor no browser

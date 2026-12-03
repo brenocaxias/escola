@@ -1,48 +1,85 @@
 {% extends 'cursos/base.html' %}
 
+{% block titulo %}{% if user.is_authenticated %}Meus cursos{% else %}Cursos{% endif %} · Escola de Música de Groaíras{% endblock %}
+
 {% block conteudo %}
-<style>
-    /* Estilo do Banner Principal */
-    .hero {
-        text-align: center;
-        padding: 80px 20px;
-        background: rgba(255, 255, 255, 0.02);
-        margin-bottom: 40px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    .hero h1 {
-        font-size: 3.5rem;
-        background: linear-gradient(to right, #a29bfe, #6c5ce7);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin-bottom: 10px;
-    }
-    .grid-cursos {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 30px;
-        max-width: 1200px;
-        margin: 0 auto;
-    }
-</style>
+<div class="container">
 
-<div class="hero">
-    <h1>Domine a Música com Tecnologia</h1>
-    <p style="color: #ccc; font-size: 1.2rem;">Aqui está/estão o(s) cursos em que você está matriculado(a).</p>
-</div>
+    <header class="page-header">
+        {% if user.is_authenticated %}
+            <span class="eyebrow">{% if user.is_staff %}Coordenação{% else %}Área do aluno{% endif %}</span>
+            <h1>Olá, {{ user.first_name|default:user.username }}!</h1>
+            <p>
+                {% if user.is_staff %}
+                    Como coordenador(a), você tem acesso a todos os cursos da escola.
+                {% elif cursos %}
+                    Estes são os cursos em que você está matriculado(a). Bons estudos!
+                {% else %}
+                    Sua conta ainda não tem cursos vinculados.
+                {% endif %}
+            </p>
 
-<div class="grid-cursos">
-    {% for curso in cursos %}
-    <a href="{% url 'detalhe_curso' curso.slug %}" style="text-decoration: none; color: inherit;">
-        <div class="glass-card" style="border: 1px solid {{ curso.cor_neon }}; padding: 30px; position: relative; overflow: hidden;">
-            <div style="position: absolute; top: -20px; right: -20px; width: 100px; height: 100px; background: {{ curso.cor_neon }}; filter: blur(60px); opacity: 0.3;"></div>
-            
-            <h2 style="color: {{ curso.cor_neon }}; margin-top: 0;">{{ curso.nome }}</h2>
-            <p style="color: #aaa; line-height: 1.6;">{{ curso.descricao|truncatechars:100 }}</p>
-            
-            <span style="color: {{ curso.cor_neon }}; font-weight: bold; font-size: 0.9rem;">VER DETALHES →</span>
+            {% if cursos %}
+                <div class="dash-summary">
+                    <div class="dash-stat">
+                        <i class="fas fa-graduation-cap" aria-hidden="true"></i>
+                        <div>
+                            <strong>{{ cursos|length }}</strong>
+                            <span>{% if user.is_staff %}curso{{ cursos|length|pluralize }} na escola{% else %}curso{{ cursos|length|pluralize }} matriculado{{ cursos|length|pluralize }}{% endif %}</span>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        {% else %}
+            <span class="eyebrow">Cursos</span>
+            <h1>Nossos cursos</h1>
+            <p>Entre na Área do Aluno para acessar os materiais dos cursos em que está matriculado(a).</p>
+        {% endif %}
+    </header>
+
+    {% if cursos %}
+        <div class="cursos-grid" style="padding-bottom: var(--section-y);">
+            {% for curso in cursos %}
+                <a href="{% url 'detalhe_curso' curso.slug %}" class="curso-card" style="--curso-cor: {{ curso.cor_neon }};">
+                    <div class="curso-media">
+                        {% if user.is_authenticated %}
+                            {% if user.is_staff %}
+                                <span class="badge badge--staff badge--float"><i class="fas fa-user-shield" aria-hidden="true"></i> Coordenação</span>
+                            {% else %}
+                                <span class="badge badge--float"><i class="fas fa-circle-check" aria-hidden="true"></i> Matriculado</span>
+                            {% endif %}
+                        {% endif %}
+                        {% if curso.imagem_fundo %}
+                            <img src="{{ curso.imagem_fundo.url }}" alt="" loading="lazy">
+                        {% else %}
+                            <span class="curso-media-icon" aria-hidden="true"><i class="fas fa-music"></i></span>
+                        {% endif %}
+                    </div>
+                    <div class="curso-body">
+                        <h2 style="font-size: 1.4rem; margin-bottom: 0.5rem;">{{ curso.nome }}</h2>
+                        <p>{{ curso.descricao|truncatewords:22 }}</p>
+                        <div class="curso-meta">
+                            <span><i class="fas fa-layer-group" aria-hidden="true"></i>{{ curso.total_modulos }} módulo{{ curso.total_modulos|pluralize }}</span>
+                            <span><i class="fas fa-file-lines" aria-hidden="true"></i>{{ curso.total_materiais }} materia{{ curso.total_materiais|pluralize:"l,is" }}</span>
+                        </div>
+                        <span class="curso-cta">
+                            {% if user.is_authenticated %}Continuar estudando{% else %}Acessar curso{% endif %}
+                            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </span>
+                    </div>
+                </a>
+            {% endfor %}
         </div>
-    </a>
-    {% endfor %}
+    {% else %}
+        <div class="empty-state" style="margin-bottom: var(--section-y);">
+            <i class="fas fa-book-open" aria-hidden="true"></i>
+            {% if user.is_authenticated %}
+                Você ainda não está matriculado(a) em nenhum curso.<br>
+                Fale com a coordenação da escola para liberar seu acesso.
+            {% else %}
+                Em breve novos cursos por aqui.
+            {% endif %}
+        </div>
+    {% endif %}
 </div>
 {% endblock %}

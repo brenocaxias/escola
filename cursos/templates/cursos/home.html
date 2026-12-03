@@ -2,250 +2,268 @@
 {% load static %}
 
 {% block conteudo %}
-<style>
-    /* Configuração Base */
-    .section-padding { padding: 80px 10%; }
-    
-    /* HERO: Ouro & Laranja */
-    .hero {
-        text-align: center;
-        padding: 150px 20px;
-        background: linear-gradient(135deg, rgba(255, 140, 0, 0.4) 0%, rgba(26, 26, 46, 0.9) 70%), 
-                    url("{% static 'cursos/img/fundo_musica.jpg' %}") center/cover fixed;
-        position: relative;
-        border-bottom: 3px solid #ff8c00; 
-    }
 
-    .hero h1 {
-        font-size: 4.5rem; 
-        text-shadow: 0 10px 30px rgba(0,0,0,0.8); 
-        color: #fff;
-    }
+{# ============================ HERO ============================ #}
+<section class="hero" aria-labelledby="hero-title">
+    <div class="hero-bg" style="background-image: url('{% static 'cursos/img/fundo-musica.png' %}');" aria-hidden="true"></div>
 
-    .hero p {
-        font-size: 1.8rem; 
-        color: #ffcc00; 
-        font-weight: 300; 
-        text-shadow: 0 2px 10px rgba(0,0,0,0.5);
-    }
+    <div class="container">
+        <div class="hero-content">
+            <span class="eyebrow">Banda Municipal de Groaíras · desde 2022</span>
+            <h1 id="hero-title" class="hero-title">
+                Escola de Música de Groaíras
+                <em>A arte de tocar, o prazer de aprender.</em>
+            </h1>
+            <p class="hero-lead">
+                Um espaço de referência na democratização do ensino musical, abrindo novos caminhos
+                para crianças e jovens por meio dos sopros, cordas, teclas e da prática em grupo.
+            </p>
+            <div class="hero-actions">
+                <a href="#cursos" class="btn btn-primary">
+                    <i class="fas fa-music" aria-hidden="true"></i> Conheça os cursos
+                </a>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'index' %}" class="btn btn-ghost">
+                        <i class="fas fa-th-large" aria-hidden="true"></i> Meus cursos
+                    </a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-ghost">
+                        <i class="fas fa-user-circle" aria-hidden="true"></i> Área do aluno
+                    </a>
+                {% endif %}
+            </div>
 
-    /* --- ESTILO DAS SEÇÕES SOBRE --- */
-    .info-card {
-        padding: 60px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 204, 0, 0.2);
-        border-radius: 20px;
-        backdrop-filter: blur(10px);
-        margin-bottom: 40px;
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        gap: 60px;
-    }
+            <dl class="hero-stats">
+                <div>
+                    <dt class="visually-hidden">Alunos</dt>
+                    <dd style="margin: 0;"><span class="stat-value">~200</span><span class="stat-label">alunos ativos</span></dd>
+                </div>
+                <div>
+                    <dt class="visually-hidden">Fundação</dt>
+                    <dd style="margin: 0;"><span class="stat-value">2022</span><span class="stat-label">ano de fundação</span></dd>
+                </div>
+                <div>
+                    <dt class="visually-hidden">Cursos</dt>
+                    <dd style="margin: 0;"><span class="stat-value">{{ cursos|length }}</span><span class="stat-label">curso{{ cursos|length|pluralize }} na plataforma</span></dd>
+                </div>
+            </dl>
+        </div>
+    </div>
 
-    .sobre-texto, .maestro-texto {
-        flex: 1.2;
-    }
-
-    .sobre-texto p, .maestro-texto p {
-        line-height: 2; 
-        font-size: 1.2rem; 
-        color: #eee; 
-        margin-bottom: 20px;
-        text-align: justify;
-    }
-
-    .foto-wrapper {
-        flex: 1;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
-
-    .foto-estilizada {
-        width: 100%;
-        max-width: 500px;
-        height: auto;
-        border-radius: 20px;
-        border: 4px solid #ffcc00;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-        transition: 0.4s;
-    }
-
-    .foto-estilizada:hover { transform: scale(1.03); }
-
-    /* --- EFEITO SCROLL REVEAL --- */
-    .reveal {
-        position: relative;
-        transform: translateY(60px);
-        opacity: 0;
-        transition: all 1s ease-out;
-    }
-
-    .reveal.active {
-        transform: translateY(0px);
-        opacity: 1;
-    }
-
-    /* --- GALERIA --- */
-    .foto-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 350px));
-        gap: 30px;
-        margin-top: 40px;
-        justify-content: center;
-    }
-
-    .foto-item {
-        background: rgba(255, 255, 255, 0.05);
-        backdrop-filter: blur(10px);
-        border-radius: 20px;
-        overflow: hidden;
-        border: 1px solid rgba(255, 204, 0, 0.1);
-        transition: 0.4s;
-    }
-
-    .foto-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-    
-    .footer-link {
-        color: #aaa;
-        font-size: 1.6rem;
-        transition: 0.3s;
-        text-decoration: none;
-    }
-    .footer-link:hover {
-        color: #ffcc00;
-        transform: translateY(-3px);
-    }
-
-    /* --- RESPONSIVIDADE --- */
-    @media (max-width: 992px) {
-        .section-padding { padding: 40px 5%; }
-        .hero h1 { font-size: 2.5rem; }
-        .hero p { font-size: 1.2rem; }
-        .info-card { 
-            padding: 30px 20px; 
-            flex-direction: column !important;
-            text-align: center;
-            gap: 30px;
-        }
-        .sobre-texto p, .maestro-texto p { text-align: center; }
-        .foto-estilizada { max-width: 300px; }
-    }
-</style>
-
-<section class="hero">
-    <h1>Escola de Música de Groaíras</h1>
-    <p>A arte de tocar, o prazer de aprender.</p>
+    <a href="#sobre" class="scroll-cue" aria-label="Rolar para Quem Somos"><i class="fas fa-chevron-down" aria-hidden="true"></i></a>
 </section>
 
-<section id="sobre" class="section-padding">
-    
-    <div class="info-card reveal" style="flex-direction: row-reverse;">
-        <div class="sobre-texto">
-            <h2 style="color: #ffcc00; margin-bottom: 25px; font-size: 2.8rem;">QUEM SOMOS</h2>
-            <p>
-                Criada em 2022, como uma iniciativa da Banda Municipal de Groaíras, a Escola de Música tornou-se um espaço de referência na democratização do ensino musical no município. 
-                Em um cenário marcado por altos índices de criminalidade e escassez de oportunidades para a juventude, a escola desempenha um papel transformador, oferecendo novos caminhos e retirando jovens e adolescentes da ociosidade. Atualmente, quase 200 alunos participam de suas atividades. 
-            </p>
-            <p>
-                A Escola possui Núcleo de Sopros, Cordas, Teclas, Prática de grupos coletivos e performances, proporcionando aos estudantes uma vivência completa e enriquecedora no universo musical. 
-                Os grupos formados na Escola de Música têm uma presença significativa em Groaíras, atuando em diversas manifestações culturais e contribuindo para o fortalecimento da identidade artística local. 
-            </p>
-        </div>
-        <div class="foto-wrapper">
-            <img src="{% static 'cursos/img/quemsomos.jpeg' %}" alt="Alunos da EMG" class="foto-estilizada">
-        </div>
-    </div>
-
-    <div class="info-card reveal">
-        <div class="maestro-texto">
-            <h2 style="color: #ffcc00; margin-bottom: 25px; font-size: 2.8rem;">DIREÇÃO</h2>
-            <p>
-                Sob a regência e coordenação do Maestro <strong>Tiago Vasconcelos</strong>, 
-                a <strong>Banda Municipal de Groaíras</strong> vem transformando vidas através da música. 
-                Com vasta experiência pedagógica e artística, nossa coordenação foca em um método que une técnica rigorosa e a paixão pelo tocar.
-            </p>
-            <p style="line-height: 2; font-size: 1.2rem; color: #fff; font-style: italic; border-left: 4px solid #ffcc00; padding-left: 20px; text-align: left;">
-                "Nossa missão é formar não apenas músicos, mas cidadãos que compreendam a harmonia da vida através da arte."
-            </p>
-        </div>
-        <div class="foto-wrapper">
-            <img src="{% static 'cursos/img/maestro.png' %}" alt="Maestro Tiago Vasconcelos" class="foto-estilizada">
-        </div>
-    </div>
-</section>
-
-<section id="galeria" class="section-padding reveal" style="background: rgba(0,0,0,0.3);">
-    <div style="text-align: center; margin-bottom: 40px;">
-        <h2 style="color: #fff; font-size: 3rem;">Momentos EMG</h2>
-        <div style="width: 80px; height: 4px; background: #ffcc00; margin: 20px auto;"></div>
-        <p style="color: #aaa;">Confira os destaques e as últimas atividades da nossa escola</p>
-    </div>
-    
-    <div class="foto-grid">
-        {% for foto in fotos %}
-            <div class="foto-item">
-                <img src="{{ foto.imagem.url }}" alt="{{ foto.titulo }}" class="foto-img">
-                <div style="padding: 25px; text-align: center;">
-                    <span style="color: #fff; font-weight: 600; display: block; margin-bottom: 5px;">
-                        {{ foto.titulo|default:"Apresentação EMG" }}
-                    </span>
-                    <small style="color: #ffcc00;">{{ foto.data_postagem|date:"d/m/Y" }}</small>
+{# ========================= QUEM SOMOS ========================= #}
+<section id="sobre" class="section" aria-labelledby="sobre-title">
+    <div class="container">
+        <div class="about-grid" data-reveal>
+            <div class="about-text">
+                <span class="eyebrow">Quem somos</span>
+                <h2 id="sobre-title" class="section-title">Música que transforma vidas em Groaíras</h2>
+                <p>
+                    Criada em 2022, como uma iniciativa da Banda Municipal de Groaíras, a Escola de Música tornou-se um espaço de referência na democratização do ensino musical no município.
+                    Em um cenário marcado por altos índices de criminalidade e escassez de oportunidades para a juventude, a escola desempenha um papel transformador, oferecendo novos caminhos e retirando jovens e adolescentes da ociosidade. Atualmente, quase 200 alunos participam de suas atividades.
+                </p>
+                <p>
+                    A Escola possui Núcleo de Sopros, Cordas, Teclas, Prática de grupos coletivos e performances, proporcionando aos estudantes uma vivência completa e enriquecedora no universo musical.
+                    Os grupos formados na Escola de Música têm uma presença significativa em Groaíras, atuando em diversas manifestações culturais e contribuindo para o fortalecimento da identidade artística local.
+                </p>
+                <div class="chips" aria-label="Núcleos da escola">
+                    <span class="chip"><i class="fas fa-wind" aria-hidden="true"></i> Sopros</span>
+                    <span class="chip"><i class="fas fa-guitar" aria-hidden="true"></i> Cordas</span>
+                    <span class="chip"><i class="fas fa-keyboard" aria-hidden="true"></i> Teclas</span>
+                    <span class="chip"><i class="fas fa-people-group" aria-hidden="true"></i> Prática coletiva</span>
                 </div>
             </div>
-        {% empty %}
-            <div style="grid-column: 1 / -1; text-align: center; color: #666;">A vitrine está sendo preparada.</div>
-        {% endfor %}
-    </div>
-</section>
-
-<footer style="background: rgba(10, 10, 20, 0.95); padding: 40px 10%; border-top: 1px solid rgba(255, 204, 0, 0.2);">
-    <div class="footer-content" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 30px;">
-        
-        <div>
-            <h4 style="color: #ffcc00; margin-bottom: 5px; font-size: 1.3rem;">EMG</h4>
-            <p style="color: #777; font-size: 0.9rem;">Escola de Música de Groaíras</p>
+            <figure class="figure-frame">
+                <img src="{% static 'cursos/img/quemsomos.jpeg' %}" alt="Alunos da Escola de Música de Groaíras reunidos" loading="lazy">
+            </figure>
         </div>
 
-        <div class="footer-dev" style="text-align: right;">
-            <p style="color: #eee; font-size: 1rem; margin-bottom: 12px;">
-                Desenvolvido por <span style="color: #ffcc00; font-weight: bold;">Breno Caxias</span>
-            </p>
-            <div class="footer-socials" style="display: flex; gap: 20px; justify-content: flex-end;">
-                <a href="https://github.com/brenocaxias" target="_blank" class="footer-link" title="Meu GitHub">
-                    <i class="fab fa-github"></i>
-                </a>
-                <a href="https://instagram.com/brenocaxias" target="_blank" class="footer-link" title="Meu Instagram">
-                    <i class="fab fa-instagram"></i>
-                </a>
-                <a href="https://www.instagram.com/escolademusica_groairas/" target="_blank" class="footer-link" style="color: #ff8c00;" title="Instagram da EMG">
-                    <i class="fas fa-university"></i>
-                </a>
+        <div class="glass-card director-card" data-reveal>
+            <div class="about-grid about-grid--reverse">
+                <div class="about-text">
+                    <span class="eyebrow">Direção</span>
+                    <h3 class="section-title" style="font-size: clamp(1.75rem, 4vw, 2.5rem);">Maestro Tiago Vasconcelos</h3>
+                    <p>
+                        Sob a regência e coordenação do Maestro <strong>Tiago Vasconcelos</strong>,
+                        a <strong>Banda Municipal de Groaíras</strong> vem transformando vidas através da música.
+                        Com vasta experiência pedagógica e artística, nossa coordenação foca em um método que une técnica rigorosa e a paixão pelo tocar.
+                    </p>
+                    <blockquote class="quote">
+                        “Nossa missão é formar não apenas músicos, mas cidadãos que compreendam a harmonia da vida através da arte.”
+                    </blockquote>
+                </div>
+                <figure class="figure-frame figure-frame--portrait" style="max-width: 420px; justify-self: center;">
+                    <img src="{% static 'cursos/img/maestro.png' %}" alt="Maestro Tiago Vasconcelos" loading="lazy">
+                </figure>
             </div>
         </div>
     </div>
+</section>
 
-    <div style="text-align: center; margin-top: 30px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 20px;">
-        <small style="color: #444;">&copy; 2026 Todos os direitos reservados à Escola de Música de Groaíras.</small>
+{# =========================== CURSOS =========================== #}
+<section id="cursos" class="section" aria-labelledby="cursos-title">
+    <div class="container">
+        <header class="section-header" data-reveal>
+            <span class="eyebrow">Cursos</span>
+            <h2 id="cursos-title" class="section-title">Encontre o seu instrumento</h2>
+            <p class="section-lead">
+                Materiais de apoio, partituras e vídeo-aulas organizados por módulos.
+                {% if not user.is_authenticated %}Entre na Área do Aluno para acessar os cursos em que está matriculado.{% endif %}
+            </p>
+        </header>
+
+        {% if cursos %}
+            <div class="cursos-grid">
+                {% for curso in cursos %}
+                    <a href="{% url 'detalhe_curso' curso.slug %}" class="curso-card" style="--curso-cor: {{ curso.cor_neon }};" data-reveal>
+                        <div class="curso-media">
+                            {% if curso.imagem_fundo %}
+                                <img src="{{ curso.imagem_fundo.url }}" alt="" loading="lazy">
+                            {% else %}
+                                <span class="curso-media-icon" aria-hidden="true"><i class="fas fa-music"></i></span>
+                            {% endif %}
+                        </div>
+                        <div class="curso-body">
+                            <h3>{{ curso.nome }}</h3>
+                            <p>{{ curso.descricao|truncatewords:22 }}</p>
+                            <span class="curso-cta">Acessar curso <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="fas fa-music" aria-hidden="true"></i>
+                Em breve novos cursos por aqui.
+            </div>
+        {% endif %}
     </div>
-</footer>
+</section>
 
+{# =========================== GALERIA ========================== #}
+<section id="galeria" class="section galeria-section" aria-labelledby="galeria-title">
+    <div class="container">
+        <header class="section-header" data-reveal>
+            <span class="eyebrow">Galeria</span>
+            <h2 id="galeria-title" class="section-title">Momentos EMG</h2>
+            <p class="section-lead">Confira os destaques e as últimas atividades da nossa escola.</p>
+        </header>
+
+        {% if fotos %}
+            <div class="galeria-grid" data-reveal>
+                {% for foto in fotos %}
+                    <button type="button" class="galeria-item" data-lightbox-index="{{ forloop.counter0 }}"
+                            data-full="{{ foto.imagem.url }}"
+                            data-title="{{ foto.titulo|default:'Apresentação EMG' }}"
+                            data-date="{{ foto.data_postagem|date:'d/m/Y' }}"
+                            aria-label="Ampliar foto: {{ foto.titulo|default:'Apresentação EMG' }}">
+                        <img src="{{ foto.imagem.url }}" alt="{{ foto.titulo|default:'Apresentação EMG' }}" loading="lazy">
+                        <span class="galeria-caption" aria-hidden="true">
+                            {{ foto.titulo|default:"Apresentação EMG" }}
+                            <small>{{ foto.data_postagem|date:"d/m/Y" }}</small>
+                        </span>
+                    </button>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="fas fa-images" aria-hidden="true"></i>
+                A vitrine está sendo preparada.
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+{# Lightbox #}
+<dialog class="lightbox" id="lightbox" aria-label="Visualizador de fotos">
+    <div class="lightbox-stage">
+        <span class="lightbox-counter" data-lb-counter></span>
+        <button type="button" class="lightbox-btn lightbox-close" data-lb-close aria-label="Fechar">
+            <i class="fas fa-xmark" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="lightbox-btn lightbox-prev" data-lb-prev aria-label="Foto anterior">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+        </button>
+        <img class="lightbox-img" data-lb-img src="" alt="">
+        <div class="lightbox-caption">
+            <strong data-lb-title></strong>
+            <small data-lb-date></small>
+        </div>
+        <button type="button" class="lightbox-btn lightbox-next" data-lb-next aria-label="Próxima foto">
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+        </button>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-    function reveal() {
-        var reveals = document.querySelectorAll(".reveal");
-        for (var i = 0; i < reveals.length; i++) {
-            var windowHeight = window.innerHeight;
-            var elementTop = reveals[i].getBoundingClientRect().top;
-            var elementVisible = 150;
-            if (elementTop < windowHeight - elementVisible) {
-                reveals[i].classList.add("active");
-            }
-        }
-    }
-    window.addEventListener("scroll", reveal);
-    document.addEventListener("DOMContentLoaded", reveal);
-</script>
+(function () {
+    'use strict';
+    var dialog = document.getElementById('lightbox');
+    var itens = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox-index]'));
+    if (!dialog || !itens.length || typeof dialog.showModal !== 'function') return;
 
+    var img = dialog.querySelector('[data-lb-img]');
+    var titulo = dialog.querySelector('[data-lb-title]');
+    var data = dialog.querySelector('[data-lb-date]');
+    var contador = dialog.querySelector('[data-lb-counter]');
+    var multiplas = itens.length > 1;
+    var atual = 0;
+    var origem = null;
+
+    dialog.querySelector('[data-lb-prev]').hidden = !multiplas;
+    dialog.querySelector('[data-lb-next]').hidden = !multiplas;
+
+    function mostrar(i) {
+        atual = (i + itens.length) % itens.length;
+        var item = itens[atual];
+        img.src = item.dataset.full;
+        img.alt = item.dataset.title;
+        titulo.textContent = item.dataset.title;
+        data.textContent = item.dataset.date;
+        contador.textContent = (atual + 1) + ' / ' + itens.length;
+    }
+
+    itens.forEach(function (item, i) {
+        item.addEventListener('click', function () {
+            origem = item;
+            mostrar(i);
+            dialog.showModal();
+        });
+    });
+
+    dialog.querySelector('[data-lb-close]').addEventListener('click', function () { dialog.close(); });
+    dialog.querySelector('[data-lb-prev]').addEventListener('click', function () { mostrar(atual - 1); });
+    dialog.querySelector('[data-lb-next]').addEventListener('click', function () { mostrar(atual + 1); });
+
+    // Fecha ao clicar fora da imagem
+    dialog.addEventListener('click', function (e) {
+        if (e.target === dialog || e.target.classList.contains('lightbox-stage')) dialog.close();
+    });
+
+    dialog.addEventListener('keydown', function (e) {
+        if (!multiplas) return;
+        if (e.key === 'ArrowLeft') mostrar(atual - 1);
+        if (e.key === 'ArrowRight') mostrar(atual + 1);
+    });
+
+    // Gesto de deslizar no celular
+    var inicioX = null;
+    dialog.addEventListener('touchstart', function (e) { inicioX = e.touches[0].clientX; }, { passive: true });
+    dialog.addEventListener('touchend', function (e) {
+        if (inicioX === null || !multiplas) return;
+        var dx = e.changedTouches[0].clientX - inicioX;
+        if (Math.abs(dx) > 50) mostrar(atual + (dx < 0 ? 1 : -1));
+        inicioX = null;
+    });
+
+    dialog.addEventListener('close', function () {
+        img.src = '';
+        if (origem) origem.focus();
+    });
+})();
+</script>
 {% endblock %}

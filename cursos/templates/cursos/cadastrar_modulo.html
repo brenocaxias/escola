@@ -1,75 +1,10 @@
-{% extends 'cursos/base.html' %}
+{% extends 'cursos/gestao_form.html' %}
 
-{% block conteudo %}
-<div class="main-container" style="display: flex; justify-content: center; align-items: center; min-height: 85vh; padding: 20px;">
-    
-    <div class="glass-card" style="padding: 40px; width: 100%; max-width: 600px;">
-        
-        <div style="text-align: center; margin-bottom: 30px;">
-            <h2 style="color: #a29bfe; margin-bottom: 10px;">
-                <i class="fas fa-layer-group"></i> Criar Novo Módulo
-            </h2>
-            <p style="color: #888; font-size: 0.9rem;">
-                Defina uma etapa para organizar os materiais didáticos.
-            </p>
-        </div>
-
-        <form method="post">
-            {% csrf_token %}
-
-            {% for field in form %}
-                <div style="margin-bottom: 20px;">
-                    <label style="color: #fff; display: block; margin-bottom: 8px; font-weight: 500;">
-                        {{ field.label }}
-                    </label>
-                    {{ field }}
-                    {% if field.errors %}
-                        <div style="color: #ff4757; font-size: 0.8rem; margin-top: 5px;">
-                            {{ field.errors }}
-                        </div>
-                    {% endif %}
-                    {% if field.help_text %}
-                        <small style="color: #666; display: block; margin-top: 5px;">{{ field.help_text }}</small>
-                    {% endif %}
-                </div>
-            {% endfor %}
-
-            <button type="submit" class="btn-entrar" style="width: 100%; margin-top: 10px; padding: 15px; font-size: 1rem;">
-                <i class="fas fa-save"></i> CADASTRAR MÓDULO
-            </button>
-        </form>
-
-        <div style="margin-top: 30px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px; text-align: center;">
-            <a href="{% url 'painel_coordenador' %}" style="color: #aaa; text-decoration: none; font-size: 0.9rem; transition: 0.3s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#aaa'">
-                <i class="fas fa-arrow-left"></i> Voltar ao Painel
-            </a>
-        </div>
-    </div>
-</div>
-
-<style>
-    /* Estilo para o campo Select do Curso */
-    select.input-glass {
-        width: 100%;
-        background: rgba(255, 255, 255, 0.05) !important;
-        border: 1px solid rgba(255, 255, 255, 0.1) !important;
-        border-radius: 12px !important;
-        padding: 12px 15px !important;
-        color: white !important;
-        outline: none !important;
-        cursor: pointer;
-    }
-
-    select.input-glass option {
-        background: #1e1e26;
-        color: #fff;
-    }
-
-    /* Estilo para a Área de Texto (Descrição) */
-    textarea.input-glass {
-        width: 100%;
-        min-height: 100px;
-        resize: vertical;
-    }
-</style>
-{% endblock %}
+{% block titulo %}Novo módulo · Gestão EMG{% endblock %}
+{% block voltar_ancora %}#cursos{% endblock %}
+{% block cancelar_ancora %}#cursos{% endblock %}
+{% block form_icone %}fa-layer-group{% endblock %}
+{% block form_titulo %}Novo módulo{% endblock %}
+{% block form_subtitulo %}Defina uma etapa do curso para organizar aulas e materiais didáticos.{% endblock %}
+{% block form_grid %}form-grid--2{% endblock %}
+{% block form_botao %}<i class="fas fa-check" aria-hidden="true"></i> Criar módulo{% endblock %}

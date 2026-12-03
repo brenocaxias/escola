@@ -1,69 +1,15 @@
-{% extends 'cursos/base.html' %}
+{% extends 'cursos/gestao_form.html' %}
 
-{% block conteudo %}
-<div class="main-container" style="display: flex; justify-content: center; align-items: center; min-height: 80vh; padding: 20px;">
-
-    <div class="glass-card" style="padding: 40px; width: 100%; max-width: 600px; text-align: left;">
-
-        <div style="text-align: center; margin-bottom: 30px;">
-            <h2 style="color: #a29bfe; margin-bottom: 10px;">
-                <i class="fas fa-cloud-upload-alt"></i> Subir Material Didático
-            </h2>
-            <p style="color: #888; font-size: 0.9rem;">
-                PDFs, Imagens, Vídeos (MP4) ou Links do YouTube / Google Drive
-            </p>
-        </div>
-
-        {# Exibe erros gerais do formulário (ex: nenhum arquivo nem link fornecido) #}
-        {% if form.non_field_errors %}
-            <div style="background: rgba(255,71,87,0.15); border: 1px solid #ff4757; border-radius: 8px; padding: 12px; margin-bottom: 20px; color: #ff4757; font-size: 0.9rem;">
-                {{ form.non_field_errors }}
-            </div>
-        {% endif %}
-
-        <form method="post" enctype="multipart/form-data">
-            {% csrf_token %}
-
-            {% for field in form %}
-                <div style="margin-bottom: 20px;">
-                    <label style="color: #fff; display: block; margin-bottom: 8px; font-weight: 500;">
-                        {{ field.label }}
-                    </label>
-                    {{ field }}
-                    {% if field.errors %}
-                        <div style="color: #ff4757; font-size: 0.8rem; margin-top: 5px;">
-                            {{ field.errors }}
-                        </div>
-                    {% endif %}
-                    {% if field.help_text %}
-                        <small style="color: #666; display: block; margin-top: 5px;">{{ field.help_text }}</small>
-                    {% endif %}
-                </div>
-            {% endfor %}
-
-            {# Aviso visual: arquivo OU link #}
-            <div style="background: rgba(162,155,254,0.08); border: 1px solid rgba(162,155,254,0.3); border-radius: 8px; padding: 12px; margin-bottom: 20px; font-size: 0.85rem; color: #a29bfe;">
-                <i class="fas fa-info-circle"></i>
-                Preencha o <strong>Arquivo</strong> <em>ou</em> o <strong>Link externo</strong> — não é necessário os dois.
-            </div>
-
-            <button type="submit" class="btn-entrar" style="width: 100%; margin-top: 10px; padding: 15px; font-size: 1rem; letter-spacing: 1px;">
-                <i class="fas fa-check"></i> PUBLICAR MATERIAL
-            </button>
-        </form>
-
-        <div style="margin-top: 30px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px; text-align: center;">
-            <a href="{% url 'painel_coordenador' %}" style="color: #aaa; text-decoration: none; font-size: 0.9rem; transition: 0.3s;"
-               onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#aaa'">
-                <i class="fas fa-arrow-left"></i> Voltar ao Painel de Gestão
-            </a>
-        </div>
+{% block titulo %}Novo material · Gestão EMG{% endblock %}
+{% block voltar_ancora %}#materiais{% endblock %}
+{% block cancelar_ancora %}#materiais{% endblock %}
+{% block form_icone %}fa-cloud-arrow-up{% endblock %}
+{% block form_titulo %}Novo material{% endblock %}
+{% block form_subtitulo %}PDFs, imagens, vídeos (MP4) ou links do YouTube / Google Drive.{% endblock %}
+{% block form_aviso %}
+    <div class="form-note">
+        <i class="fas fa-circle-info" aria-hidden="true"></i>
+        <div>Preencha o <strong>arquivo</strong> <em>ou</em> o <strong>link externo</strong>, não é preciso os dois. Para vídeos do YouTube, escolha o tipo “Link externo”.</div>
     </div>
-</div>
-
-<style>
-    input[type="file"].input-glass { padding: 8px !important; }
-    select.input-glass { cursor: pointer; }
-    select.input-glass option { background: #1e1e26; color: #fff; }
-</style>
 {% endblock %}
+{% block form_botao %}<i class="fas fa-paper-plane" aria-hidden="true"></i> Publicar material{% endblock %}

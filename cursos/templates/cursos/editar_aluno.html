@@ -1,76 +1,16 @@
-{% extends 'cursos/base.html' %}
-{% block conteudo %}
-<div class="main-container" style="max-width: 600px; margin: 0 auto;">
-    <div class="glass-card" style="padding: 40px;">
-        <h2 style="color: #a29bfe; text-align: center; margin-bottom: 30px;">
-            Editar Cadastro: {{ aluno.username }}
-        </h2>
+{% extends 'cursos/gestao_form.html' %}
 
-        <form method="post">
-            {% csrf_token %}
-
-            {# MELHORIA: campos renderizados individualmente com estilo input-glass
-               em vez de form.as_p, que ignorava os estilos do projeto #}
-
-            <div style="margin-bottom: 20px;">
-                <label style="color: #a29bfe; font-weight: bold; display: block; margin-bottom: 8px;">
-                    NOME DE USUÁRIO (LOGIN):
-                </label>
-                {{ form.username }}
-                {% if form.username.errors %}
-                    <small style="color: #ff4757;">{{ form.username.errors|join:", " }}</small>
-                {% endif %}
-            </div>
-
-            <div style="margin-bottom: 20px;">
-                <label style="color: #a29bfe; font-weight: bold; display: block; margin-bottom: 8px;">
-                    NOME:
-                </label>
-                {{ form.first_name }}
-            </div>
-
-            <div style="margin-bottom: 20px;">
-                <label style="color: #a29bfe; font-weight: bold; display: block; margin-bottom: 8px;">
-                    E-MAIL:
-                </label>
-                {{ form.email }}
-                {% if form.email.errors %}
-                    <small style="color: #ff4757;">{{ form.email.errors|join:", " }}</small>
-                {% endif %}
-            </div>
-
-            <div style="margin-bottom: 20px;">
-                <label style="color: #a29bfe; font-weight: bold; display: block; margin-bottom: 8px;">
-                    NOVA SENHA: <small style="color: #888; font-weight: normal;">(deixe em branco para manter a atual)</small>
-                </label>
-                {{ form.password }}
-            </div>
-
-            <div style="margin-bottom: 25px;">
-                <label style="color: #a29bfe; font-weight: bold; display: block; margin-bottom: 8px;">
-                    CONFIRMAR NOVA SENHA:
-                </label>
-                {{ form.password2 }}
-                {% if form.non_field_errors %}
-                    <small style="color: #ff4757;">{{ form.non_field_errors|join:", " }}</small>
-                {% endif %}
-            </div>
-
-            <div style="margin-bottom: 25px;">
-                <label style="color: #a29bfe; font-weight: bold; display: block; margin-bottom: 12px;">
-                    CURSOS MATRICULADOS:
-                </label>
-                {{ form.cursos }}
-            </div>
-
-            <button type="submit" class="btn-entrar" style="width: 100%; margin-top: 10px;">
-                SALVAR ALTERAÇÕES
-            </button>
-        </form>
-
-        <p style="text-align: center; margin-top: 20px;">
-            <a href="{% url 'painel_coordenador' %}" style="color: #888; text-decoration: none;">← Cancelar e Voltar</a>
-        </p>
+{% block titulo %}Editar {{ aluno.username }} · Gestão EMG{% endblock %}
+{% block voltar_ancora %}#alunos{% endblock %}
+{% block cancelar_ancora %}#alunos{% endblock %}
+{% block form_icone %}fa-user-pen{% endblock %}
+{% block form_titulo %}Editar aluno{% endblock %}
+{% block form_subtitulo %}Login <strong style="color: var(--text);">{{ aluno.username }}</strong>{% if aluno.date_joined %} · cadastrado em {{ aluno.date_joined|date:"d/m/Y" }}{% endif %}{% endblock %}
+{% block form_grid %}form-grid--2{% endblock %}
+{% block form_aviso %}
+    <div class="form-note">
+        <i class="fas fa-key" aria-hidden="true"></i>
+        <div>Deixe os campos de senha em branco para manter a senha atual do aluno.</div>
     </div>
-</div>
 {% endblock %}
+{% block form_botao %}<i class="fas fa-floppy-disk" aria-hidden="true"></i> Salvar alterações{% endblock %}

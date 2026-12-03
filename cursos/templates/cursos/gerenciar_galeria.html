@@ -1,88 +1,79 @@
 {% extends 'cursos/base.html' %}
 
+{% block titulo %}Galeria · Gestão EMG{% endblock %}
+
 {% block conteudo %}
-<div class="main-container">
-    <h1 style="color: #a29bfe; margin-bottom: 30px;">Gerenciar Galeria da Home</h1>
-
-    {# CARD DE UPLOAD #}
-    <div class="glass-card" style="padding: 30px; margin-bottom: 40px; max-width: 600px;">
-        <h3 style="color: #a29bfe; margin-bottom: 20px;"><i class="fas fa-camera"></i> Subir Nova Foto</h3>
-
-        <form method="post" enctype="multipart/form-data">
-            {% csrf_token %}
-
-            <div style="margin-bottom: 20px;">
-                <label style="color: #a29bfe; font-weight: bold; display: block; margin-bottom: 8px;">TÍTULO DA FOTO:</label>
-                {{ form.titulo }}
-            </div>
-
-            <div style="margin-bottom: 25px;">
-                <label style="color: #a29bfe; font-weight: bold; display: block; margin-bottom: 8px;">ARQUIVO DE IMAGEM:</label>
-                {{ form.imagem }}
-            </div>
-
-            <button type="submit" class="btn-entrar" style="width: 100%;">
-                <i class="fas fa-upload"></i> PUBLICAR NA VITRINE
-            </button>
-        </form>
-    </div>
-
-    {# TABELA DE FOTOS EXISTENTES #}
-    <div class="glass-card" style="padding: 30px;">
-        <h3 style="color: #a29bfe; margin-bottom: 20px;"><i class="fas fa-images"></i> Fotos na Vitrine</h3>
-
-        <div style="overflow-x: auto;">
-            <table style="width: 100%; border-collapse: collapse; color: white; text-align: left;">
-                <thead>
-                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.1); color: #888; font-size: 0.85rem;">
-                        <th style="padding: 12px;">PRÉVIA</th>
-                        <th style="padding: 12px;">TÍTULO</th>
-                        <th style="padding: 12px;">POSTADO EM</th>
-                        <th style="padding: 12px; text-align: center;">AÇÕES</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for foto in fotos %}
-                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); transition: 0.3s;"
-                        onmouseover="this.style.background='rgba(255,255,255,0.03)'"
-                        onmouseout="this.style.background='transparent'">
-                        <td style="padding: 10px;">
-                            <img src="{{ foto.imagem.url }}"
-                                 style="height: 50px; width: 80px; object-fit: cover; border-radius: 5px; border: 1px solid rgba(255,255,255,0.2);">
-                        </td>
-                        <td style="padding: 15px; color: #fff !important;">
-                            {{ foto.titulo|default:"Sem título" }}
-                        </td>
-                        <td style="padding: 15px; color: #aaa; font-size: 0.9rem;">
-                            {{ foto.data_postagem|date:"d/m/Y" }}
-                        </td>
-                        <td style="padding: 15px; text-align: center;">
-                            {# BUG CORRIGIDO: exclusão via form POST com CSRF, não via link GET #}
-                            <form method="POST" action="{% url 'excluir_foto' foto.id %}"
-                                  onsubmit="return confirm('Deseja remover esta foto da vitrine?');"
-                                  style="display: inline; margin: 0;">
-                                {% csrf_token %}
-                                <button type="submit"
-                                        style="background: none; border: none; cursor: pointer; color: #ff4757; font-size: 0.9rem; padding: 0;">
-                                    <i class="fas fa-trash-alt"></i> Excluir
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="4" style="padding: 30px; text-align: center; color: #666;">
-                            Nenhuma foto na galeria da EMG.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+<div class="container">
+    <header class="admin-header">
+        <div>
+            <a href="{% url 'painel_coordenador' %}" class="back-link"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar ao painel</a>
+            <span class="eyebrow" style="display: flex;">Gestão</span>
+            <h1>Galeria da home</h1>
+            <p>{{ fotos|length }} foto{{ fotos|length|pluralize }} na vitrine · as mais recentes aparecem primeiro.</p>
         </div>
-    </div>
+        <a href="{% url 'home' %}#galeria" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">
+            <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> Ver na home
+        </a>
+    </header>
 
-    <p style="margin-top: 20px;">
-        <a href="{% url 'painel_coordenador' %}" style="color: #888; text-decoration: none;">← Voltar ao Painel Principal</a>
-    </p>
+    <div class="curso-layout gestao-split" style="padding-top: 0;">
+        {# ---------- Upload ---------- #}
+        <aside>
+            <div class="glass-card form-card" style="position: sticky; top: calc(var(--nav-h) + 1.5rem);">
+                <h2 style="font-size: 1.3rem;"><i class="fas fa-camera text-gold" aria-hidden="true"></i> Nova foto</h2>
+
+                {% if form.errors %}
+                    <div class="form-error" role="alert">
+                        <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                        <div>Revise os campos destacados abaixo.</div>
+                    </div>
+                {% endif %}
+
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    {% include 'cursos/partials/campo.html' with field=form.titulo %}
+                    {% include 'cursos/partials/campo.html' with field=form.imagem %}
+                    <img id="preview-foto" class="upload-preview" alt="Prévia da foto selecionada">
+                    <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1rem;">
+                        <i class="fas fa-upload" aria-hidden="true"></i> Publicar na vitrine
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        {# ---------- Fotos ---------- #}
+        <section aria-labelledby="fotos-titulo">
+            <h2 id="fotos-titulo" class="visually-hidden">Fotos na vitrine</h2>
+            {% if fotos %}
+                <div class="gallery-admin">
+                    {% for foto in fotos %}
+                        <figure>
+                            <a href="{{ foto.imagem.url }}" target="_blank" rel="noopener" aria-label="Abrir foto em tamanho real">
+                                <img src="{{ foto.imagem.url }}" alt="{{ foto.titulo|default:'Foto da galeria' }}" loading="lazy">
+                            </a>
+                            <figcaption>
+                                <div>
+                                    <strong title="{{ foto.titulo }}">{{ foto.titulo|default:"Sem título" }}</strong>
+                                    <small>{{ foto.data_postagem|date:"d/m/Y" }}</small>
+                                </div>
+                                <form method="post" action="{% url 'excluir_foto' foto.id %}"
+                                      data-confirm="Remover a foto “{{ foto.titulo|default:'Sem título' }}” da vitrine? Esta ação não pode ser desfeita.">
+                                    {% csrf_token %}
+                                    <button type="submit" class="icon-btn icon-btn--danger" aria-label="Excluir foto {{ foto.titulo|default:'sem título' }}" title="Excluir">
+                                        <i class="fas fa-trash-can" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            </figcaption>
+                        </figure>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-images" aria-hidden="true"></i>
+                    Nenhuma foto na galeria ainda. Publique a primeira ao lado.
+                </div>
+            {% endif %}
+        </section>
+    </div>
 </div>
 {% endblock %}

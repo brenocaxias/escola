@@ -123,6 +123,22 @@ class Material(models.Model):
         return self.tipo
 
     @property
+    def tipo_exibicao(self):
+        """
+        Como o material deve ser exibido, com base no que ele realmente tem:
+        'youtube', 'drive' ou 'link' para links externos; senão o próprio tipo
+        ('pdf', 'video', 'imagem', 'outro').
+        """
+        if self.tipo == 'link' or (self.link_externo and not self.arquivo):
+            url = self.link_externo or ''
+            if 'youtube.com' in url or 'youtu.be' in url:
+                return 'youtube'
+            if 'drive.google.com' in url:
+                return 'drive'
+            return 'link'
+        return self.tipo
+
+    @property
     def url_corrigida(self):
         """
         Retorna a URL do arquivo.

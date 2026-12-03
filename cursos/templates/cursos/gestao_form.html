@@ -1,0 +1,56 @@
+{% extends 'cursos/base.html' %}
+{% comment %}
+Layout comum das telas de formulário da gestão.
+Blocos: form_icone, form_titulo, form_subtitulo, form_aviso, form_grid,
+form_campos, form_botao, form_depois.
+{% endcomment %}
+
+{% block conteudo %}
+<div class="form-page">
+    <a href="{% url 'painel_coordenador' %}{% block voltar_ancora %}{% endblock %}" class="back-link">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar ao painel
+    </a>
+
+    <div class="form-head">
+        <div class="auth-icon" aria-hidden="true"><i class="fas {% block form_icone %}fa-pen{% endblock %}"></i></div>
+        <div>
+            <h1>{% block form_titulo %}{% endblock %}</h1>
+            <p>{% block form_subtitulo %}{% endblock %}</p>
+        </div>
+    </div>
+
+    <div class="glass-card form-card">
+        {% if form.non_field_errors %}
+            <div class="form-error" role="alert">
+                <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                <div>{% for erro in form.non_field_errors %}{{ erro }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+            </div>
+        {% elif form.errors %}
+            <div class="form-error" role="alert">
+                <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                <div>Revise os campos destacados abaixo.</div>
+            </div>
+        {% endif %}
+
+        {% block form_aviso %}{% endblock %}
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            <div class="form-grid {% block form_grid %}{% endblock %}">
+                {% block form_campos %}
+                    {% for field in form %}
+                        {% include 'cursos/partials/campo.html' with field=field %}
+                    {% endfor %}
+                {% endblock %}
+            </div>
+
+            <div class="form-actions">
+                <a href="{% url 'painel_coordenador' %}{% block cancelar_ancora %}{% endblock %}" class="btn btn-ghost">Cancelar</a>
+                <button type="submit" class="btn btn-primary">{% block form_botao %}<i class="fas fa-check" aria-hidden="true"></i> Salvar{% endblock %}</button>
+            </div>
+        </form>
+    </div>
+
+    {% block form_depois %}{% endblock %}
+</div>
+{% endblock %}

@@ -1,223 +1,324 @@
 {% extends 'cursos/base.html' %}
 
+{% block titulo %}Painel de gestão · EMG{% endblock %}
+
 {% block conteudo %}
-<div class="main-container">
-    <h1 style="color: #a29bfe; margin-bottom: 30px;">Painel de Gestão EMG</h1>
+<div class="container">
 
-    {# MENSAGENS DE FEEDBACK (sucesso, erro) #}
-    {% if messages %}
-        {% for message in messages %}
-            <div style="padding: 12px 20px; margin-bottom: 20px; border-radius: 8px;
-                background: {% if message.tags == 'error' %}rgba(255,71,87,0.2){% else %}rgba(0,210,211,0.15){% endif %};
-                border: 1px solid {% if message.tags == 'error' %}#ff4757{% else %}#00d2d3{% endif %};
-                color: #fff;">
-                {{ message }}
-            </div>
-        {% endfor %}
-    {% endif %}
-
-    {# CARDS DE RESUMO #}
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 40px;">
-
-        <div class="glass-card" style="padding: 25px;">
-            <h3><i class="fas fa-user-graduate"></i> Gestão de Alunos</h3>
-            <p style="color: #888;">Total cadastrados: <strong style="color: #fff;">{{ alunos.count }}</strong></p>
-            <a href="{% url 'cadastrar_aluno' %}" class="nav-link" style="color: #a29bfe; font-weight: bold;">
-                <i class="fas fa-plus-circle"></i> Cadastrar Novo Aluno
-            </a>
+    {# ============================ CABEÇALHO ============================ #}
+    <header class="admin-header">
+        <div>
+            <span class="eyebrow">Coordenação</span>
+            <h1>Painel de gestão</h1>
+            <p>Alunos, cursos e materiais da Escola de Música de Groaíras.</p>
         </div>
-
-        <div class="glass-card" style="padding: 25px;">
-            <h3><i class="fas fa-music"></i> Cursos e Módulos</h3>
-            <p style="color: #888;">Cursos ativos: <strong style="color: #fff;">{{ cursos.count }}</strong></p>
-            <div style="display: flex; flex-direction: column; gap: 8px;">
-                <a href="{% url 'cadastrar_curso' %}" class="nav-link" style="color: #ffcc00; font-weight: bold;">
-                    <i class="fas fa-plus-circle"></i> Novo Curso
-                </a>
-                <a href="{% url 'cadastrar_modulo' %}" class="nav-link" style="color: #a29bfe; font-weight: bold;">
-                    <i class="fas fa-layer-group"></i> Novo Módulo
-                </a>
-            </div>
+        <div class="header-actions">
+            <a href="{% url 'cadastrar_aluno' %}" class="btn btn-ghost btn-sm"><i class="fas fa-user-plus" aria-hidden="true"></i> Novo aluno</a>
+            <a href="{% url 'upload_material' %}" class="btn btn-primary btn-sm"><i class="fas fa-cloud-arrow-up" aria-hidden="true"></i> Novo material</a>
         </div>
+    </header>
 
-        <div class="glass-card" style="padding: 25px;">
-            <h3><i class="fas fa-file-alt"></i> Materiais Didáticos</h3>
-            <p style="color: #888;">Total de arquivos: <strong style="color: #fff;">{{ materiais.count }}</strong></p>
-            <a href="{% url 'upload_material' %}" class="nav-link" style="color: #a29bfe; font-weight: bold;">
-                <i class="fas fa-upload"></i> Subir Novo Material
-            </a>
-        </div>
-
-        <div class="glass-card" style="padding: 25px;">
-            <h3><i class="fas fa-images"></i> Galeria da Home</h3>
-            <p style="color: #888;">Fotos na vitrine</p>
-            <a href="{% url 'gerenciar_galeria' %}" class="nav-link" style="color: #a29bfe; font-weight: bold;">
-                <i class="fas fa-cog"></i> Gerenciar Fotos
-            </a>
-        </div>
+    {# ============================ MÉTRICAS ============================= #}
+    <div class="metrics">
+        <a href="#alunos" class="metric" data-tab-link="alunos">
+            <span class="metric-icon" aria-hidden="true"><i class="fas fa-user-graduate"></i></span>
+            <strong>{{ total_alunos }}</strong>
+            <span>aluno{{ total_alunos|pluralize }}</span>
+        </a>
+        <a href="#cursos" class="metric metric--gold" data-tab-link="cursos">
+            <span class="metric-icon" aria-hidden="true"><i class="fas fa-guitar"></i></span>
+            <strong>{{ total_cursos }}</strong>
+            <span>curso{{ total_cursos|pluralize }}</span>
+        </a>
+        <a href="#cursos" class="metric metric--blue" data-tab-link="cursos">
+            <span class="metric-icon" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
+            <strong>{{ total_modulos }}</strong>
+            <span>módulo{{ total_modulos|pluralize }}</span>
+        </a>
+        <a href="#materiais" class="metric metric--red" data-tab-link="materiais">
+            <span class="metric-icon" aria-hidden="true"><i class="fas fa-file-lines"></i></span>
+            <strong>{{ total_materiais }}</strong>
+            <span>materia{{ total_materiais|pluralize:"l,is" }}</span>
+        </a>
+        <a href="{% url 'gerenciar_galeria' %}" class="metric metric--teal">
+            <span class="metric-icon" aria-hidden="true"><i class="fas fa-images"></i></span>
+            <strong>{{ total_fotos }}</strong>
+            <span>foto{{ total_fotos|pluralize }} na galeria</span>
+        </a>
     </div>
 
-    {# SEÇÃO DE MATERIAIS #}
-    <div class="glass-card" style="padding: 30px; margin-bottom: 30px;">
-        <h3 style="color: #a29bfe; margin-bottom: 20px;"><i class="fas fa-list"></i> Gerenciar Materiais Existentes</h3>
+    {# ============================== ABAS =============================== #}
+    <div class="tabs" role="tablist" aria-label="Seções do painel" data-tabs>
+        <button type="button" class="tab" role="tab" id="tab-alunos" aria-controls="painel-alunos" data-hash="alunos" {% if busca %}data-default{% endif %}>
+            <i class="fas fa-users" aria-hidden="true"></i> Alunos <span class="tab-count">{{ total_alunos }}</span>
+        </button>
+        <button type="button" class="tab" role="tab" id="tab-cursos" aria-controls="painel-cursos" data-hash="cursos">
+            <i class="fas fa-layer-group" aria-hidden="true"></i> Cursos e módulos <span class="tab-count">{{ total_cursos }}</span>
+        </button>
+        <button type="button" class="tab" role="tab" id="tab-materiais" aria-controls="painel-materiais" data-hash="materiais">
+            <i class="fas fa-file-lines" aria-hidden="true"></i> Materiais <span class="tab-count">{{ total_materiais }}</span>
+        </button>
+    </div>
 
-        <div style="overflow-x: auto;">
-            <table style="width: 100%; border-collapse: collapse; color: white; text-align: left;">
-                <thead>
-                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.1); color: #888;">
-                        <th style="padding: 12px;">Título do Material</th>
-                        <th style="padding: 12px;">Instrumento/Curso (Módulo)</th>
-                        <th style="padding: 12px;">Data de Upload</th>
-                        <th style="padding: 12px; text-align: center;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for material in materiais %}
-                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); transition: 0.3s;"
-                        onmouseover="this.style.background='rgba(255,255,255,0.03)'"
-                        onmouseout="this.style.background='transparent'">
-                        <td style="padding: 15px; color: #ffffff !important;">
-                            {% with tipo=material.tipo_arquivo %}
-                                {% if tipo == 'video' %}
-                                    <i class="fas fa-video" style="color: #a29bfe; margin-right: 8px;" title="Vídeo"></i>
-                                {% elif tipo == 'pdf' %}
-                                    <i class="fas fa-file-pdf" style="color: #ff4757; margin-right: 8px;" title="PDF"></i>
-                                {% elif tipo == 'imagem' %}
-                                    <i class="fas fa-image" style="color: #00d2d3; margin-right: 8px;" title="Imagem"></i>
-                                {% elif tipo == 'link' %}
-                                    <i class="fas fa-link" style="color: #ffcc00; margin-right: 8px;" title="Link externo"></i>
-                                {% else %}
-                                    <i class="fas fa-file" style="color: #ccc; margin-right: 8px;" title="Arquivo"></i>
-                                {% endif %}
-                            {% endwith %}
-                            {{ material.titulo }}
+    {# ----------------------------- ALUNOS ----------------------------- #}
+    <section id="painel-alunos" class="tab-panel glass-card panel-card" role="tabpanel" aria-labelledby="tab-alunos" tabindex="0">
+        <div class="panel-head">
+            <h2><i class="fas fa-users" aria-hidden="true"></i>Alunos</h2>
+            <div class="toolbar">
+                <form method="get" action="{% url 'painel_coordenador' %}#alunos" class="toolbar" role="search">
+                    <div class="search">
+                        <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                        <label for="busca-aluno" class="visually-hidden">Pesquisar alunos</label>
+                        <input type="search" id="busca-aluno" name="search" value="{{ busca }}" class="input-glass"
+                               placeholder="Nome, login ou e-mail">
+                    </div>
+                    <button type="submit" class="btn btn-ghost btn-sm">Buscar</button>
+                    {% if busca %}
+                        <a href="{% url 'painel_coordenador' %}#alunos" class="btn btn-ghost btn-sm" aria-label="Limpar busca"><i class="fas fa-xmark" aria-hidden="true"></i></a>
+                    {% endif %}
+                </form>
+                <a href="{% url 'cadastrar_aluno' %}" class="btn btn-primary btn-sm"><i class="fas fa-user-plus" aria-hidden="true"></i> Novo aluno</a>
+            </div>
+        </div>
+
+        {% if busca %}
+            <p class="cell-muted" style="margin-bottom: 1rem;">
+                {{ alunos|length }} resultado{{ alunos|length|pluralize }} para “<strong style="color: var(--text);">{{ busca }}</strong>”.
+            </p>
+        {% endif %}
+
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Aluno</th>
+                    <th scope="col">E-mail</th>
+                    <th scope="col">Cursos</th>
+                    <th scope="col" class="col-actions">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for aluno in alunos %}
+                    <tr>
+                        <td>
+                            <div class="cell-main">
+                                <span class="avatar" aria-hidden="true">{{ aluno.first_name|default:aluno.username|slice:":1" }}</span>
+                                <div>
+                                    <strong>{{ aluno.get_full_name|default:aluno.username }}</strong>
+                                    <small>@{{ aluno.username }}</small>
+                                </div>
+                            </div>
                         </td>
-                        <td style="padding: 15px; color: #ffffff !important;">
-                            <span style="color: #ffcc00;">{{ material.modulo.curso.nome }}</span>
-                            <small style="color: #888;">({{ material.modulo.titulo }})</small>
+                        <td data-label="E-mail" class="cell-muted">{{ aluno.email|default:"—" }}</td>
+                        <td data-label="Cursos">
+                            {% for curso in aluno.aluno.cursos_matriculados.all %}
+                                <span class="chip-sm" style="--chip-cor: {{ curso.cor_neon }};">{{ curso.nome }}</span>
+                            {% empty %}
+                                <span class="cell-muted" style="font-size: 0.85rem;">Nenhum curso</span>
+                            {% endfor %}
                         </td>
-                        <td style="padding: 15px; font-size: 0.9rem; color: #aaa !important;">
-                            {{ material.data_upload|date:"d/m/Y H:i" }}
-                        </td>
-                        <td style="padding: 15px; text-align: center;">
-                            <div style="display: flex; gap: 10px; justify-content: center;">
-                                <a href="{% url 'editar_material' material.id %}"
-                                   style="color: #a29bfe; text-decoration: none; font-size: 0.9rem;" title="Editar Material">
-                                    <i class="fas fa-edit"></i>
+                        <td class="col-actions">
+                            <div class="actions">
+                                <a href="{% url 'editar_aluno' aluno.id %}" class="icon-btn" title="Editar" aria-label="Editar {{ aluno.username }}">
+                                    <i class="fas fa-pen" aria-hidden="true"></i>
                                 </a>
+                                {% if aluno.id != user.id and not aluno.is_staff %}
+                                    <form method="post" action="{% url 'excluir_aluno' aluno.id %}"
+                                          data-confirm="Remover o acesso de “{{ aluno.get_full_name|default:aluno.username }}” (@{{ aluno.username }})? A conta e as matrículas serão excluídas.">
+                                        {% csrf_token %}
+                                        <button type="submit" class="icon-btn icon-btn--danger" title="Excluir" aria-label="Excluir {{ aluno.username }}">
+                                            <i class="fas fa-user-xmark" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state" style="border: 0;">
+                                <i class="fas fa-user-graduate" aria-hidden="true"></i>
+                                {% if busca %}Nenhum aluno encontrado para essa busca.{% else %}Nenhum aluno cadastrado ainda.{% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
 
-                                {# BUG CRÍTICO CORRIGIDO: exclusão via form POST com CSRF, não via link GET #}
-                                <form method="POST" action="{% url 'excluir_material' material.id %}"
-                                      onsubmit="return confirm('Deseja realmente excluir: {{ material.titulo }}?');"
-                                      style="display: inline; margin: 0;">
+    {# ------------------------- CURSOS E MÓDULOS ------------------------ #}
+    <section id="painel-cursos" class="tab-panel glass-card panel-card" role="tabpanel" aria-labelledby="tab-cursos" tabindex="0">
+        <div class="panel-head">
+            <h2><i class="fas fa-layer-group" aria-hidden="true"></i>Cursos e módulos</h2>
+            <div class="toolbar">
+                <a href="{% url 'cadastrar_modulo' %}" class="btn btn-ghost btn-sm"><i class="fas fa-plus" aria-hidden="true"></i> Novo módulo</a>
+                <a href="{% url 'cadastrar_curso' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus" aria-hidden="true"></i> Novo curso</a>
+            </div>
+        </div>
+
+        {% if cursos %}
+            <div class="curso-admin-grid">
+                {% for curso in cursos %}
+                    <article class="curso-admin" style="--curso-cor: {{ curso.cor_neon }};">
+                        <div class="curso-admin-head">
+                            <div>
+                                <h3>{{ curso.nome }}</h3>
+                                <small class="cell-muted">/cursos/{{ curso.slug }}/</small>
+                            </div>
+                            <div class="actions">
+                                <a href="{% url 'detalhe_curso' curso.slug %}" class="icon-btn" title="Ver como aluno" aria-label="Ver curso {{ curso.nome }}">
+                                    <i class="fas fa-eye" aria-hidden="true"></i>
+                                </a>
+                                {% if user.is_superuser %}
+                                    <a href="{% url 'admin:cursos_curso_change' curso.id %}" class="icon-btn" title="Editar no admin" aria-label="Editar {{ curso.nome }} no admin">
+                                        <i class="fas fa-pen" aria-hidden="true"></i>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="curso-meta">
+                            <span><i class="fas fa-user-graduate" aria-hidden="true"></i>{{ curso.total_alunos }} aluno{{ curso.total_alunos|pluralize }}</span>
+                            <span><i class="fas fa-layer-group" aria-hidden="true"></i>{{ curso.total_modulos }} módulo{{ curso.total_modulos|pluralize }}</span>
+                            <span><i class="fas fa-file-lines" aria-hidden="true"></i>{{ curso.total_materiais }} materia{{ curso.total_materiais|pluralize:"l,is" }}</span>
+                        </div>
+                        <ol class="modulo-list">
+                            {% for modulo in curso.modulos.all %}
+                                <li>
+                                    <span class="modulo-num" aria-hidden="true">{{ modulo.ordem }}</span>
+                                    <span>{{ modulo.titulo }}</span>
+                                    <a href="{% url 'upload_material' %}?modulo={{ modulo.id }}" class="modulo-count" title="Adicionar material a este módulo"
+                                       aria-label="Adicionar material ao módulo {{ modulo.titulo }} ({{ modulo.total_materiais }} atualmente)">
+                                        {{ modulo.total_materiais }} <i class="fas fa-plus" aria-hidden="true"></i>
+                                    </a>
+                                </li>
+                            {% empty %}
+                                <li class="is-empty">Nenhum módulo ainda.</li>
+                            {% endfor %}
+                        </ol>
+                        <div class="curso-admin-actions">
+                            <a href="{% url 'cadastrar_modulo' %}?curso={{ curso.id }}" class="btn btn-ghost btn-sm">
+                                <i class="fas fa-plus" aria-hidden="true"></i> Módulo
+                            </a>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="fas fa-guitar" aria-hidden="true"></i>
+                Nenhum curso criado ainda. Comece criando o primeiro curso.
+            </div>
+        {% endif %}
+    </section>
+
+    {# ---------------------------- MATERIAIS ---------------------------- #}
+    <section id="painel-materiais" class="tab-panel glass-card panel-card" role="tabpanel" aria-labelledby="tab-materiais" tabindex="0">
+        <div class="panel-head">
+            <h2><i class="fas fa-file-lines" aria-hidden="true"></i>Materiais</h2>
+            <div class="toolbar">
+                {% if materiais %}
+                    <div class="search">
+                        <i class="fas fa-filter" aria-hidden="true"></i>
+                        <label for="filtro-material" class="visually-hidden">Filtrar materiais</label>
+                        <input type="search" id="filtro-material" class="input-glass" placeholder="Filtrar por título, curso ou módulo"
+                               data-table-filter="#tabela-materiais">
+                    </div>
+                {% endif %}
+                <a href="{% url 'upload_material' %}" class="btn btn-primary btn-sm"><i class="fas fa-cloud-arrow-up" aria-hidden="true"></i> Novo material</a>
+            </div>
+        </div>
+
+        <table class="data-table" id="tabela-materiais">
+            <thead>
+                <tr>
+                    <th scope="col">Material</th>
+                    <th scope="col">Curso / módulo</th>
+                    <th scope="col">Enviado em</th>
+                    <th scope="col" class="col-actions">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for material in materiais %}
+                    {% with tipo=material.tipo_exibicao %}
+                    <tr data-filter-row>
+                        <td>
+                            <div class="cell-main tipo-{{ tipo }}">
+                                <span class="type-dot" aria-hidden="true">
+                                    {% if tipo == 'pdf' %}<i class="fas fa-file-pdf"></i>
+                                    {% elif tipo == 'video' %}<i class="fas fa-circle-play"></i>
+                                    {% elif tipo == 'imagem' %}<i class="fas fa-image"></i>
+                                    {% elif tipo == 'youtube' %}<i class="fab fa-youtube"></i>
+                                    {% elif tipo == 'drive' %}<i class="fab fa-google-drive"></i>
+                                    {% elif tipo == 'link' %}<i class="fas fa-link"></i>
+                                    {% else %}<i class="fas fa-file"></i>{% endif %}
+                                </span>
+                                <div>
+                                    <strong>{{ material.titulo }}</strong>
+                                    <small>{{ material.get_tipo_display }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td data-label="Curso / módulo">
+                            <span class="chip-sm" style="--chip-cor: {{ material.modulo.curso.cor_neon }};">{{ material.modulo.curso.nome }}</span>
+                            <span class="cell-muted" style="font-size: 0.85rem;">{{ material.modulo.titulo }}</span>
+                        </td>
+                        <td data-label="Enviado em" class="cell-muted">{{ material.data_upload|date:"d/m/Y H:i" }}</td>
+                        <td class="col-actions">
+                            <div class="actions">
+                                {% if material.arquivo %}
+                                    <a href="{% url 'servir_material' material.id %}" target="_blank" rel="noopener" class="icon-btn" title="Visualizar" aria-label="Visualizar {{ material.titulo }}">
+                                        <i class="fas fa-eye" aria-hidden="true"></i>
+                                    </a>
+                                {% elif material.link_externo %}
+                                    <a href="{{ material.link_externo }}" target="_blank" rel="noopener" class="icon-btn" title="Abrir link" aria-label="Abrir link de {{ material.titulo }}">
+                                        <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                                    </a>
+                                {% endif %}
+                                <a href="{% url 'editar_material' material.id %}" class="icon-btn" title="Editar" aria-label="Editar {{ material.titulo }}">
+                                    <i class="fas fa-pen" aria-hidden="true"></i>
+                                </a>
+                                <form method="post" action="{% url 'excluir_material' material.id %}"
+                                      data-confirm="Excluir o material “{{ material.titulo }}”? {% if material.arquivo %}O arquivo também será apagado do armazenamento. {% endif %}Esta ação não pode ser desfeita.">
                                     {% csrf_token %}
-                                    <button type="submit"
-                                            style="background: none; border: none; cursor: pointer; color: #ff4757; font-size: 0.9rem; padding: 0;"
-                                            title="Excluir Material">
-                                        <i class="fas fa-trash-alt"></i>
+                                    <button type="submit" class="icon-btn icon-btn--danger" title="Excluir" aria-label="Excluir {{ material.titulo }}">
+                                        <i class="fas fa-trash-can" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             </div>
                         </td>
                     </tr>
-                    {% empty %}
+                    {% endwith %}
+                {% empty %}
                     <tr>
-                        <td colspan="4" style="padding: 30px; text-align: center; color: #666;">Nenhum material encontrado.</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    {# SEÇÃO DE CURSOS ATIVOS #}
-    <div class="glass-card" style="padding: 30px; margin-bottom: 30px;">
-        <h3 style="color: #ffcc00; margin-bottom: 20px;"><i class="fas fa-university"></i> Cursos Cadastrados</h3>
-        <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-            {% for curso in cursos %}
-                <div style="background: rgba(255,255,255,0.05); padding: 10px 20px; border-radius: 10px; border: 1px solid rgba(255,204,0,0.3);">
-                    <strong style="color: #fff;">{{ curso.nome }}</strong>
-                    <br>
-                    <small style="color: #888;">Slug: {{ curso.slug }}</small>
-                </div>
-            {% empty %}
-                <p style="color: #666;">Nenhum curso criado ainda.</p>
-            {% endfor %}
-        </div>
-    </div>
-
-    {# SEÇÃO DE ALUNOS COM BUSCA #}
-    <div class="glass-card" style="padding: 30px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px;">
-            <h3 style="color: #a29bfe; margin: 0;"><i class="fas fa-users-cog"></i> Gerenciar Alunos Matriculados</h3>
-
-            <form method="GET" style="display: flex; gap: 10px; width: 100%; max-width: 400px;">
-                <input type="text" name="search" value="{{ busca }}" placeholder="Pesquisar por nome ou login..."
-                       class="input-glass" style="padding: 8px 15px; font-size: 0.9rem;">
-                <button type="submit" class="btn-entrar" style="padding: 8px 20px;">
-                    <i class="fas fa-search"></i>
-                </button>
-            </form>
-        </div>
-
-        <div style="overflow-x: auto;">
-            <table style="width: 100%; border-collapse: collapse; color: white; text-align: left;">
-                <thead>
-                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.1); color: #888;">
-                        <th style="padding: 12px;">Login (Username)</th>
-                        <th style="padding: 12px;">Nome Completo</th>
-                        <th style="padding: 12px;">E-mail</th>
-                        <th style="padding: 12px; text-align: center;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for aluno in alunos %}
-                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                        <td style="padding: 15px; color: #ffffff !important;">
-                            <i class="fas fa-user-circle" style="color: #a29bfe; margin-right: 8px;"></i>
-                            {{ aluno.username }}
-                        </td>
-                        <td style="padding: 15px; color: #ffffff !important;">
-                            {% if aluno.first_name %}
-                                {{ aluno.first_name }} {{ aluno.last_name }}
-                            {% else %}
-                                <span style="color: #666; font-style: italic;">Nome não informado</span>
-                            {% endif %}
-                        </td>
-                        <td style="padding: 15px; color: #aaa !important; font-size: 0.9rem;">
-                            {{ aluno.email|default:"Sem e-mail" }}
-                        </td>
-                        <td style="padding: 15px; text-align: center;">
-                            <div style="display: flex; gap: 15px; justify-content: center;">
-                                <a href="{% url 'editar_aluno' aluno.id %}"
-                                   style="color: #a29bfe; text-decoration: none;" title="Editar">
-                                    <i class="fas fa-edit"></i>
-                                </a>
-
-                                {# BUG CRÍTICO CORRIGIDO: exclusão via form POST com CSRF, não via link GET #}
-                                {% if aluno.id != user.id %}
-                                <form method="POST" action="{% url 'excluir_aluno' aluno.id %}"
-                                      onsubmit="return confirm('Tem certeza que deseja remover o acesso de {{ aluno.username }}?');"
-                                      style="display: inline; margin: 0;">
-                                    {% csrf_token %}
-                                    <button type="submit"
-                                            style="background: none; border: none; cursor: pointer; color: #ff4757; font-size: 0.9rem; padding: 0;"
-                                            title="Remover Aluno">
-                                        <i class="fas fa-user-times"></i>
-                                    </button>
-                                </form>
-                                {% endif %}
+                        <td colspan="4">
+                            <div class="empty-state" style="border: 0;">
+                                <i class="fas fa-file-lines" aria-hidden="true"></i>
+                                Nenhum material publicado ainda.
                             </div>
                         </td>
                     </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="4" style="padding: 30px; text-align: center; color: #666;">Nenhum aluno matriculado na EMG.</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+                {% endfor %}
+                <tr data-filter-empty hidden>
+                    <td colspan="4"><div class="empty-state" style="border: 0;">Nenhum material corresponde ao filtro.</div></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Cartões de métrica que apontam para uma aba: ativa a aba em vez de só pular
+document.querySelectorAll('[data-tab-link]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+        var aba = document.getElementById('tab-' + link.dataset.tabLink);
+        if (!aba) return;
+        e.preventDefault();
+        aba.click();
+        aba.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+});
+</script>
 {% endblock %}

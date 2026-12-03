@@ -1,225 +1,186 @@
-{% load static %}
+{% load static emg_static %}
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Escola de Música de Groaíras: ensino musical de sopros, cordas e teclas para crianças, jovens e adultos.">
+    <meta name="theme-color" content="#0a0a12">
     <title>{% block titulo %}Escola de Música de Groaíras{% endblock %}</title>
 
+    <script>document.documentElement.classList.add('js');</script>
+
     <link rel="icon" type="image/png" href="{% static 'cursos/img/logo.png' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-
-    <style>
-        html { scroll-behavior: smooth; }
-
-        body {
-            background: radial-gradient(circle at top right, #1a1a2e, #0f0f0f) !important;
-            background-attachment: fixed;
-            color: white;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            padding: 0;
-            min-height: 100vh;
-        }
-
-        .navbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 50px;
-            background: rgba(255, 255, 255, 0.03);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-            transition: 0.3s;
-        }
-
-        .nav-logo {
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .nav-logo span {
-            font-weight: bold;
-            font-size: 1.5rem;
-            color: #a29bfe;
-            letter-spacing: 2px;
-        }
-
-        .nav-user {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-
-        .nav-link {
-            color: #ccc;
-            text-decoration: none;
-            font-size: 0.85rem;
-            font-weight: 500;
-            transition: 0.3s;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .nav-link:hover { color: #a29bfe; }
-
-        .btn-logout {
-            background: transparent;
-            border: 1px solid #ff4757;
-            color: #ff4757;
-            padding: 5px 15px;
-            border-radius: 20px;
-            cursor: pointer;
-            font-size: 0.8rem;
-            transition: 0.3s;
-        }
-        .btn-logout:hover { background: #ff4757; color: white; }
-
-        @media (max-width: 850px) {
-            .navbar { padding: 10px 20px; }
-            .nav-link span, .user-name-text { display: none; }
-            .nav-user { gap: 15px; }
-            .nav-logo span { font-size: 1.2rem; }
-            .main-container { padding: 20px 15px; }
-            form label {
-                font-size: 1rem !important;
-                margin-top: 10px;
-            }
-        }
-
-        select.input-glass {
-            cursor: pointer;
-            appearance: none;
-            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-            background-repeat: no-repeat;
-            background-position: right 15px center;
-            background-size: 15px;
-            padding-right: 40px !important;
-        }
-
-        select.input-glass option {
-            background-color: #1a1a2e !important;
-            color: white !important;
-            padding: 10px;
-        }
-
-        .input-glass::file-selector-button {
-            background: #a29bfe !important;
-            color: #1a1a2e !important;
-            border: none;
-            padding: 8px 15px;
-            border-radius: 5px;
-            margin-right: 15px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.3s;
-            text-transform: uppercase;
-            font-size: 0.7rem;
-        }
-        .input-glass::file-selector-button:hover {
-            background: #6c5ce7 !important;
-            color: white !important;
-        }
-
-        .input-glass {
-            background: rgba(255, 255, 255, 0.05) !important;
-            border: 1px solid rgba(255, 255, 255, 0.1) !important;
-            border-radius: 10px;
-            padding: 12px;
-            color: white !important;
-            width: 100%;
-            box-sizing: border-box;
-            line-height: 1.5;
-            font-size: 0.9rem;
-        }
-
-        .btn-entrar {
-            background: #a29bfe;
-            color: #1a1a2e;
-            padding: 12px;
-            border-radius: 10px;
-            font-weight: bold;
-            text-transform: uppercase;
-            border: none;
-            cursor: pointer;
-        }
-
-        .main-content { width: 100%; }
-        .main-container { padding: 40px 50px; }
-
-        .glass-card {
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(15px);
-            border-radius: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        #id_cursos li {
-            margin-bottom: 12px;
-            list-style: none;
-        }
-
-        .video-container {
-            width: 100%;
-            max-width: 800px;
-            margin: 10px auto;
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-        }
-        video { width: 100%; display: block; background: #000; }
-    </style>
+    <link rel="stylesheet" href="{% static_v 'cursos/css/emg.css' %}">
 
     {% block extra_css %}{% endblock %}
 </head>
 <body>
+    <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
 
-    <nav class="navbar">
-        <a href="{% url 'home' %}" class="nav-logo">
-            <img src="{% static 'cursos/img/logo.png' %}" alt="Logo EMG" style="height: 40px; width: auto;">
-            <span>EMG</span>
-        </a>
-
-        <div class="nav-user">
-            {% if user.is_authenticated %}
-                {% if user.is_staff %}
-                    <a href="{% url 'painel_coordenador' %}" class="nav-link" style="color: #a29bfe; font-weight: bold;">
-                        <i class="fas fa-user-shield"></i> <span>PAINEL DE GESTÃO</span>
-                    </a>
-                {% endif %}
-
-                <a href="{% url 'index' %}" class="nav-link">
-                    <i class="fas fa-th-large"></i> <span>Meus Cursos</span>
-                </a>
-
-                <span class="user-name-text" style="color: #888; font-size: 0.85rem;">
-                    Olá, <strong style="color: #fff;">{{ user.username }}</strong>
+    {% with rota=request.resolver_match.url_name %}
+    <header class="navbar">
+        <div class="container navbar-inner">
+            <a href="{% url 'home' %}" class="nav-logo" aria-label="Página inicial da Escola de Música de Groaíras">
+                <img src="{% static 'cursos/img/logo.png' %}" alt="" width="40" height="40">
+                <span class="nav-logo-text">
+                    <strong>EMG</strong>
+                    <small>Escola de Música de Groaíras</small>
                 </span>
+            </a>
 
-                <form action="{% url 'logout' %}" method="post" style="display: inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn-logout">Sair</button>
-                </form>
-            {% else %}
-                <a href="{% url 'login' %}" class="nav-link" style="color: #a29bfe;">
-                    <i class="fas fa-user-circle"></i> <span>ENTRAR</span>
-                </a>
-            {% endif %}
+            <button type="button" class="nav-toggle" data-nav-toggle
+                    aria-controls="nav-menu" aria-expanded="false" aria-label="Abrir menu">
+                <i class="fas fa-bars" aria-hidden="true"></i>
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+            </button>
+
+            <nav id="nav-menu" class="nav-menu" aria-label="Navegação principal">
+                <ul class="nav-links">
+                    <li><a href="{% url 'home' %}" class="nav-link {% if rota == 'home' %}is-active{% endif %}">Início</a></li>
+                    <li><a href="{% url 'home' %}#sobre" class="nav-link">Quem Somos</a></li>
+                    <li><a href="{% url 'home' %}#cursos" class="nav-link">Cursos</a></li>
+                    <li><a href="{% url 'home' %}#galeria" class="nav-link">Galeria</a></li>
+                </ul>
+
+                <ul class="nav-actions">
+                    {% if user.is_authenticated %}
+                        {% if user.is_staff %}
+                            <li>
+                                <a href="{% url 'painel_coordenador' %}" class="nav-link nav-link--gestao {% if rota == 'painel_coordenador' %}is-active{% endif %}">
+                                    <i class="fas fa-user-shield" aria-hidden="true"></i> Painel de Gestão
+                                </a>
+                            </li>
+                        {% endif %}
+                        <li>
+                            <a href="{% url 'index' %}" class="nav-link {% if rota == 'index' or rota == 'detalhe_curso' %}is-active{% endif %}">
+                                <i class="fas fa-th-large" aria-hidden="true"></i> Meus Cursos
+                            </a>
+                        </li>
+                        <li class="nav-user">
+                            <span class="nav-avatar" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1" }}</span>
+                            <span class="nav-user-name">Olá, <strong>{{ user.first_name|default:user.username }}</strong></span>
+                        </li>
+                        <li>
+                            <form action="{% url 'logout' %}" method="post" class="nav-logout">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-logout">
+                                    <i class="fas fa-right-from-bracket" aria-hidden="true"></i> Sair
+                                </button>
+                            </form>
+                        </li>
+                    {% else %}
+                        <li>
+                            <a href="{% url 'login' %}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-user-circle" aria-hidden="true"></i> Área do Aluno
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
         </div>
-    </nav>
+    </header>
+    {% endwith %}
 
-    <div class="main-content">
+    {% if messages %}
+        <div class="alerts" role="status" aria-live="polite">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.level_tag|default:'info' }}">
+                    {% if message.level_tag == 'success' %}
+                        <i class="fas fa-circle-check" aria-hidden="true"></i>
+                    {% elif message.level_tag == 'error' %}
+                        <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                    {% elif message.level_tag == 'warning' %}
+                        <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                    {% else %}
+                        <i class="fas fa-circle-info" aria-hidden="true"></i>
+                    {% endif %}
+                    <span class="alert-text">{{ message }}</span>
+                    <button type="button" class="alert-close" aria-label="Fechar aviso">
+                        <i class="fas fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main id="conteudo" class="main-content">
         {% block conteudo %}{% endblock %}
-    </div>
+    </main>
 
-    {# MELHORIA: bloco para scripts por página, equivalente ao extra_css #}
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div class="footer-brand">
+                <a href="{% url 'home' %}" class="nav-logo">
+                    <img src="{% static 'cursos/img/logo.png' %}" alt="" width="40" height="40">
+                    <span class="nav-logo-text">
+                        <strong>EMG</strong>
+                        <small>Escola de Música de Groaíras</small>
+                    </span>
+                </a>
+                <p>A arte de tocar, o prazer de aprender. Uma iniciativa da Banda Municipal de Groaíras.</p>
+            </div>
+
+            <div>
+                <h2 class="footer-title">Navegação</h2>
+                <ul class="footer-links">
+                    <li><a href="{% url 'home' %}#sobre">Quem Somos</a></li>
+                    <li><a href="{% url 'home' %}#cursos">Cursos</a></li>
+                    <li><a href="{% url 'home' %}#galeria">Galeria</a></li>
+                    {% if user.is_authenticated %}
+                        <li><a href="{% url 'index' %}">Meus Cursos</a></li>
+                    {% else %}
+                        <li><a href="{% url 'login' %}">Área do Aluno</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <div>
+                <h2 class="footer-title">Acompanhe</h2>
+                <div class="footer-socials">
+                    <a href="https://www.instagram.com/escolademusica_groairas/" target="_blank" rel="noopener"
+                       class="social-btn" aria-label="Instagram da EMG" title="Instagram da EMG">
+                        <i class="fab fa-instagram" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="container footer-bottom">
+            <span>&copy; {% now "Y" %} Escola de Música de Groaíras. Todos os direitos reservados.</span>
+            <span>
+                Desenvolvido por <a href="https://github.com/brenocaxias" target="_blank" rel="noopener">Breno Caxias</a>
+                ·
+                <a href="https://github.com/brenocaxias" target="_blank" rel="noopener" aria-label="GitHub de Breno Caxias"><i class="fab fa-github" aria-hidden="true"></i></a>
+                <a href="https://instagram.com/brenocaxias" target="_blank" rel="noopener" aria-label="Instagram de Breno Caxias"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+            </span>
+        </div>
+    </footer>
+
+    {% if user.is_staff %}
+        {# Confirmação para formulários com data-confirm (exclusões) #}
+        <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+            <form method="dialog">
+                <div class="confirm-body">
+                    <div class="auth-icon auth-icon--danger" aria-hidden="true"><i class="fas fa-trash-can"></i></div>
+                    <h2 id="confirm-title">Confirmar exclusão</h2>
+                    <p data-confirm-text></p>
+                </div>
+                <div class="confirm-actions">
+                    <button type="submit" value="cancelar" class="btn btn-ghost btn-sm" autofocus>Cancelar</button>
+                    <button type="submit" value="confirmar" class="btn btn-danger btn-sm">
+                        <i class="fas fa-trash-can" aria-hidden="true"></i> Excluir
+                    </button>
+                </div>
+            </form>
+        </dialog>
+    {% endif %}
+
+    <script src="{% static_v 'cursos/js/emg.js' %}" defer></script>
     {% block extra_js %}{% endblock %}
-
 </body>
 </html>

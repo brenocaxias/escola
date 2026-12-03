@@ -1,107 +1,81 @@
 {% extends 'cursos/base.html' %}
 
+{% block titulo %}Entrar · Escola de Música de Groaíras{% endblock %}
+
 {% block conteudo %}
-<style>
-    .login-container {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        min-height: 80vh;
-    }
+<div class="auth-wrap">
+    <div class="glass-card auth-card">
+        <div class="auth-icon" aria-hidden="true"><i class="fas fa-music"></i></div>
+        <h1>Área do Aluno</h1>
+        <p class="auth-sub">Entre com o usuário e a senha fornecidos pela coordenação.</p>
 
-    /* Ajuste fino no Glassmorphism */
-    .login-card {
-        padding: 50px;
-        width: 100%;
-        max-width: 400px;
-        border: 1px solid rgba(162, 155, 254, 0.3); /* Borda roxa sutil */
-        text-align: center;
-    }
+        {% if form.non_field_errors %}
+            <div class="form-error" role="alert">
+                <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                <div>
+                    {% for erro in form.non_field_errors %}
+                        {{ erro }}{% if not forloop.last %}<br>{% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        {% elif next and user.is_authenticated %}
+            <div class="form-error" role="alert">
+                <i class="fas fa-lock" aria-hidden="true"></i>
+                <div>Sua conta não tem acesso a essa página. Entre com outra conta para continuar.</div>
+            </div>
+        {% elif next %}
+            <div class="form-error" role="status" style="background: var(--violet-soft); border-color: rgba(162,155,254,.35); color: var(--text);">
+                <i class="fas fa-circle-info" aria-hidden="true" style="color: var(--violet);"></i>
+                <div>Faça login para acessar esta página.</div>
+            </div>
+        {% endif %}
 
-    .login-card h2 {
-        font-size: 2rem;
-        margin-bottom: 30px;
-        background: linear-gradient(to right, #a29bfe, #6c5ce7);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-
-    /* Estilizando os campos do Django (Labels e Inputs) */
-    .login-card p {
-        text-align: left;
-        margin-bottom: 20px;
-    }
-
-    .login-card label {
-        display: block;
-        margin-bottom: 8px;
-        color: #a29bfe;
-        font-size: 0.9rem;
-        font-weight: bold;
-    }
-
-    .login-card input {
-        width: 100%;
-        padding: 12px 15px;
-        background: rgba(255, 255, 255, 0.05); /* Fundo quase transparente */
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 10px;
-        color: white;
-        font-size: 1rem;
-        box-sizing: border-box; /* Garante que o padding não quebre a largura */
-        transition: 0.3s;
-    }
-
-    .login-card input:focus {
-        outline: none;
-        border-color: #a29bfe;
-        background: rgba(255, 255, 255, 0.1);
-        box-shadow: 0 0 15px rgba(162, 155, 254, 0.2);
-    }
-
-    /* Botão com efeito Neon */
-    .btn-entrar {
-        width: 100%;
-        padding: 15px;
-        background: #6c5ce7;
-        color: white;
-        border: none;
-        border-radius: 12px;
-        font-size: 1.1rem;
-        font-weight: bold;
-        cursor: pointer;
-        transition: 0.3s;
-        margin-top: 10px;
-        box-shadow: 0 4px 15px rgba(108, 92, 231, 0.3);
-    }
-
-    .btn-entrar:hover {
-        background: #a29bfe;
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(162, 155, 254, 0.4);
-    }
-</style>
-
-<div class="login-container">
-    <div class="glass-card login-card">
-        <h2>Área do Aluno</h2>
-        
-        <form method="post">
+        <form method="post" action="{% url 'login' %}" novalidate>
             {% csrf_token %}
-            
-            {% for field in form %}
-                <p>
-                    <label for="{{ field.id_for_label }}">{{ field.label }}:</label>
-                    {{ field }}
-                </p>
-            {% endfor %}
+            <input type="hidden" name="next" value="{{ next }}">
 
-            <button type="submit" class="btn-entrar">ENTRAR NA PLATAFORMA</button>
+            <div class="field {% if form.username.errors %}has-error{% endif %}">
+                <label for="{{ form.username.id_for_label }}">Usuário</label>
+                {{ form.username }}
+                {% for erro in form.username.errors %}<div class="field-error">{{ erro }}</div>{% endfor %}
+            </div>
+
+            <div class="field {% if form.password.errors %}has-error{% endif %}">
+                <label for="{{ form.password.id_for_label }}">Senha</label>
+                <div class="password-wrap">
+                    {{ form.password }}
+                    <button type="button" class="password-toggle" data-password-toggle
+                            aria-label="Mostrar senha" aria-controls="{{ form.password.id_for_label }}">
+                        <i class="fas fa-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+                {% for erro in form.password.errors %}<div class="field-error">{{ erro }}</div>{% endfor %}
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" style="margin-top: 0.5rem;">
+                Entrar na plataforma <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </button>
         </form>
-        
-        <p style="text-align: center; margin-top: 20px; font-size: 0.8rem; color: #666;">
-            Groaíras Music • Plataforma de Estudos
+
+        <p class="auth-footer">
+            Esqueceu a senha ou ainda não tem acesso?<br>Fale com a coordenação da escola.
         </p>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var botao = document.querySelector('[data-password-toggle]');
+    if (!botao) return;
+    var campo = document.getElementById(botao.getAttribute('aria-controls'));
+    botao.addEventListener('click', function () {
+        var mostrar = campo.type === 'password';
+        campo.type = mostrar ? 'text' : 'password';
+        botao.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+        botao.querySelector('i').className = mostrar ? 'fas fa-eye-slash' : 'fas fa-eye';
+    });
+})();
+</script>
 {% endblock %}

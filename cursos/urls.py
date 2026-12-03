@@ -1,6 +1,5 @@
-from django.conf import settings
 from django.urls import path
-from django.conf.urls.static import static
+
 from . import views
 
 urlpatterns = [
@@ -26,12 +25,9 @@ urlpatterns = [
     path('gestao/galeria/', views.gerenciar_galeria, name='gerenciar_galeria'),
     path('gestao/galeria/excluir/<int:foto_id>/', views.excluir_foto, name='excluir_foto'),
 
-    # Proxy para servir arquivos do Cloudinary sem bloqueio de autenticação
+    # Proxy: serve o arquivo do material pelo próprio domínio (com checagem de matrícula)
     path('material/<int:material_id>/ver/', views.servir_material, name='servir_material'),
 
     # BUG CORRIGIDO: rota com <str:slug> deve ficar SEMPRE por último
     path('<str:instrumento_slug>/', views.detalhe_curso, name='detalhe_curso'),
 ]
-
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

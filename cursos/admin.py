@@ -14,7 +14,7 @@ class AulaInline(admin.TabularInline):
 
 class MaterialInline(admin.TabularInline):
     model = Material
-    fields = ('titulo', 'arquivo', 'link_externo') # Adicionado campo de link aqui
+    fields = ('titulo', 'tipo', 'arquivo', 'link_externo')
     extra = 1
 
 # --- CONFIGURAÇÕES DO ADMIN ---

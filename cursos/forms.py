@@ -68,6 +68,68 @@ class CadastroAlunoForm(forms.ModelForm):
         return email
 
 
+class EditarAlunoForm(forms.ModelForm):
+    """
+    Edição de aluno: senha opcional (salva com hash via set_password)
+    e cursos matriculados pré-preenchidos e salvos no perfil Aluno.
+    """
+    password = forms.CharField(
+        label="Nova Senha (deixe em branco para manter)",
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'input-glass'}),
+    )
+    password2 = forms.CharField(
+        label="Confirmar Nova Senha",
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'input-glass'}),
+    )
+    cursos = forms.ModelMultipleChoiceField(
+        queryset=Curso.objects.all(),
+        widget=forms.CheckboxSelectMultiple,
+        label="Vincular aos Cursos:",
+        required=False,
+    )
+
+    class Meta:
+        model = User
+        fields = ['username', 'first_name', 'email']
+        widgets = {
+            'username': forms.TextInput(attrs={'class': 'input-glass'}),
+            'first_name': forms.TextInput(attrs={'class': 'input-glass'}),
+            'email': forms.EmailInput(attrs={'class': 'input-glass'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        aluno = getattr(self.instance, 'aluno', None)
+        if aluno is not None and not self.is_bound:
+            self.fields['cursos'].initial = aluno.cursos_matriculados.all()
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+        if email and User.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
+            raise ValidationError("Este e-mail já está em uso.")
+        return email
+
+    def clean(self):
+        cleaned_data = super().clean()
+        password = cleaned_data.get('password')
+        password2 = cleaned_data.get('password2')
+        if (password or password2) and password != password2:
+            raise ValidationError("As senhas não coincidem.")
+        return cleaned_data
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        if self.cleaned_data.get('password'):
+            user.set_password(self.cleaned_data['password'])
+        if commit:
+            user.save()
+            aluno, _ = Aluno.objects.get_or_create(user=user)
+            aluno.cursos_matriculados.set(self.cleaned_data['cursos'])
+        return user
+
+
 # ---------------------------------------------------------------------------
 # Materiais
 # ---------------------------------------------------------------------------

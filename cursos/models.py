@@ -4,6 +4,29 @@ from django.core.exceptions import ValidationError
 from django.utils.text import slugify
 
 
+def converter_para_embed(url):
+    """Converte links do YouTube e Google Drive para formato embed."""
+    if not url:
+        return ''
+
+    if 'youtube.com/watch' in url:
+        video_id = url.split('v=')[-1].split('&')[0]
+        return f'https://www.youtube.com/embed/{video_id}'
+
+    if 'youtu.be/' in url:
+        video_id = url.split('youtu.be/')[-1].split('?')[0]
+        return f'https://www.youtube.com/embed/{video_id}'
+
+    if 'youtube.com/shorts/' in url:
+        video_id = url.split('youtube.com/shorts/')[-1].split('?')[0]
+        return f'https://www.youtube.com/embed/{video_id}'
+
+    if 'drive.google.com' in url:
+        return url.replace('/view', '/preview').replace('/edit', '/preview')
+
+    return url
+
+
 class Curso(models.Model):
     nome = models.CharField(max_length=100)
     slug = models.SlugField(unique=True, blank=True)
@@ -53,6 +76,10 @@ class Aula(models.Model):
         ordering = ['ordem']
         verbose_name = "Aula"
         verbose_name_plural = "Aulas"
+
+    @property
+    def embed_url(self):
+        return converter_para_embed(self.video_url)
 
     def __str__(self):
         return self.titulo
@@ -109,22 +136,7 @@ class Material(models.Model):
     @property
     def embed_url(self):
         """Converte links do YouTube e Google Drive para formato embed."""
-        if not self.link_externo:
-            return ''
-        url = self.link_externo
-
-        if 'youtube.com/watch' in url:
-            video_id = url.split('v=')[-1].split('&')[0]
-            return f'https://www.youtube.com/embed/{video_id}'
-
-        if 'youtu.be/' in url:
-            video_id = url.split('youtu.be/')[-1].split('?')[0]
-            return f'https://www.youtube.com/embed/{video_id}'
-
-        if 'drive.google.com' in url:
-            return url.replace('/view', '/preview').replace('/edit', '/preview')
-
-        return url
+        return converter_para_embed(self.link_externo)
 
     def __str__(self):
         return self.titulo

@@ -1,28 +1,47 @@
-from django.shortcuts import get_object_or_404, render, redirect
-from django.contrib.auth.decorators import user_passes_test, login_required
-from django.views.decorators.http import require_POST
+import mimetypes
+from functools import wraps
+
 from django.contrib import messages
-from django.db.models import Q
-from django.http import HttpResponse, Http404
-
-import requests as http_requests
-
-from cursos.models import Aluno, Curso, Galeria, Material
-from .forms import CadastroAlunoForm, FotoGaleriaForm, MaterialForm, CursoForm, ModuloForm
-from .models import Galeria
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from .forms import (
+    CadastroAlunoForm, CursoForm, EditarAlunoForm, FotoGaleriaForm,
+    MaterialForm, ModuloForm,
+)
+from .models import Aluno, Curso, Galeria, Material
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _is_staff(u):
-    return u.is_staff
+def _is_coordenador(user):
+    """Coordenador = is_staff (superusuários criados pelo Django já são staff)."""
+    return user.is_authenticated and (user.is_staff or user.is_superuser)
 
 
-def _is_superuser(u):
-    return u.is_superuser
+def coordenador_required(view):
+    """Exige login; usuário logado sem permissão recebe 403 em vez de voltar ao login."""
+    @login_required
+    @wraps(view)
+    def _wrapped(request, *args, **kwargs):
+        if not _is_coordenador(request.user):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return _wrapped
+
+
+def _pode_ver_curso(user, curso):
+    if _is_coordenador(user):
+        return True
+    aluno = getattr(user, 'aluno', None)
+    return aluno is not None and aluno.cursos_matriculados.filter(pk=curso.pk).exists()
 
 
 # ---------------------------------------------------------------------------
@@ -34,13 +53,12 @@ def index(request):
         cursos = Curso.objects.all()
         return render(request, 'cursos/index.html', {'cursos': cursos})
 
-    if request.user.is_superuser:
+    if _is_coordenador(request.user):
         cursos = Curso.objects.all()
+    elif hasattr(request.user, 'aluno'):
+        cursos = request.user.aluno.cursos_matriculados.all()
     else:
-        if hasattr(request.user, 'aluno'):
-            cursos = request.user.aluno.cursos_matriculados.all()
-        else:
-            cursos = Curso.objects.none()
+        cursos = Curso.objects.none()
 
     return render(request, 'cursos/index.html', {'cursos': cursos})
 
@@ -49,18 +67,19 @@ def index(request):
 def detalhe_curso(request, instrumento_slug):
     curso = get_object_or_404(Curso, slug=instrumento_slug)
 
-    if not request.user.is_superuser:
-        if not hasattr(request.user, 'aluno') or curso not in request.user.aluno.cursos_matriculados.all():
-            return render(request, 'cursos/acesso_negado.html', {
-                'mensagem': 'Você não tem permissão para acessar este curso ou não está matriculado.'
-            })
+    if not _pode_ver_curso(request.user, curso):
+        return render(request, 'cursos/acesso_negado.html', {
+            'curso': curso,
+            'mensagem': 'Você não tem permissão para acessar este curso ou não está matriculado.',
+        }, status=403)
 
-    return render(request, 'cursos/detalhe_curso.html', {'curso': curso})
+    modulos = curso.modulos.prefetch_related('aulas', 'materiais')
+    return render(request, 'cursos/detalhe_curso.html', {'curso': curso, 'modulos': modulos})
 
 
 @login_required
 def login_sucesso(request):
-    if request.user.is_superuser:
+    if _is_coordenador(request.user):
         return redirect('painel_coordenador')
     return redirect('index')
 
@@ -71,51 +90,44 @@ def home(request):
 
 
 # ---------------------------------------------------------------------------
-# Proxy para servir materiais (resolve bloqueio CORS/auth do Cloudinary)
+# Proxy para servir materiais pelo próprio domínio
 # ---------------------------------------------------------------------------
 
 @login_required
 def servir_material(request, material_id):
     """
-    Busca o arquivo no Cloudinary autenticado pelo servidor
-    e entrega ao aluno — resolve o bloqueio 401 no iframe.
-    Só permite acesso se o aluno estiver matriculado no curso.
+    Entrega o arquivo do material pelo próprio site (útil para iframes),
+    lendo direto do storage configurado (B2 ou disco local) em blocos,
+    sem carregar o arquivo inteiro na memória.
+    Só permite acesso a coordenadores ou alunos matriculados no curso.
     """
-    material = get_object_or_404(Material, id=material_id)
+    material = get_object_or_404(Material.objects.select_related('modulo__curso'), id=material_id)
 
-    # Verifica permissão de acesso ao curso
-    if not request.user.is_superuser:
-        curso = material.modulo.curso
-        if not hasattr(request.user, 'aluno') or curso not in request.user.aluno.cursos_matriculados.all():
-            raise Http404
+    if not _pode_ver_curso(request.user, material.modulo.curso):
+        raise Http404
 
-    url = material.url_corrigida
-    if not url:
+    if not material.arquivo:
         raise Http404
 
     try:
-        resp = http_requests.get(url, timeout=15)
-        resp.raise_for_status()
-    except Exception:
+        arquivo = material.arquivo.open('rb')
+    except (FileNotFoundError, OSError):
         raise Http404
 
-    # Define o content-type correto por tipo de material
-    tipos_content = {
-        'pdf':    'application/pdf',
-        'video':  'video/mp4',
-        'imagem': 'image/jpeg',
-    }
-    content_type = tipos_content.get(material.tipo, 'application/octet-stream')
-
-    return HttpResponse(resp.content, content_type=content_type)
+    content_type, _ = mimetypes.guess_type(material.arquivo.name)
+    return FileResponse(
+        arquivo,
+        as_attachment=False,
+        filename=material.arquivo.name.rsplit('/', 1)[-1],
+        content_type=content_type or 'application/octet-stream',
+    )
 
 
 # ---------------------------------------------------------------------------
 # Painel do Coordenador
 # ---------------------------------------------------------------------------
 
-@login_required
-@user_passes_test(_is_staff)
+@coordenador_required
 def painel_coordenador(request):
     busca = request.GET.get('search', '').strip()
 
@@ -140,8 +152,7 @@ def painel_coordenador(request):
 # Gestão de Alunos
 # ---------------------------------------------------------------------------
 
-@login_required
-@user_passes_test(_is_staff)
+@coordenador_required
 def cadastrar_aluno(request):
     if request.method == 'POST':
         form = CadastroAlunoForm(request.POST)
@@ -161,25 +172,23 @@ def cadastrar_aluno(request):
     return render(request, 'cursos/cadastrar_aluno.html', {'form': form})
 
 
-@login_required
-@user_passes_test(_is_staff)
+@coordenador_required
 def editar_aluno(request, aluno_id):
-    aluno = get_object_or_404(User, id=aluno_id)
+    aluno = get_object_or_404(User, id=aluno_id, aluno__isnull=False)
 
     if request.method == 'POST':
-        form = CadastroAlunoForm(request.POST, instance=aluno)
+        form = EditarAlunoForm(request.POST, instance=aluno)
         if form.is_valid():
             form.save()
             messages.success(request, 'Aluno atualizado com sucesso.')
             return redirect('painel_coordenador')
     else:
-        form = CadastroAlunoForm(instance=aluno)
+        form = EditarAlunoForm(instance=aluno)
 
     return render(request, 'cursos/editar_aluno.html', {'form': form, 'aluno': aluno})
 
 
-@login_required
-@user_passes_test(_is_staff)
+@coordenador_required
 @require_POST
 def excluir_aluno(request, aluno_id):
     aluno = get_object_or_404(User, id=aluno_id)
@@ -196,8 +205,7 @@ def excluir_aluno(request, aluno_id):
 # Gestão de Materiais
 # ---------------------------------------------------------------------------
 
-@login_required
-@user_passes_test(_is_superuser)
+@coordenador_required
 def upload_material(request):
     if request.method == 'POST':
         form = MaterialForm(request.POST, request.FILES)
@@ -210,8 +218,7 @@ def upload_material(request):
     return render(request, 'cursos/upload_material.html', {'form': form})
 
 
-@login_required
-@user_passes_test(_is_staff)
+@coordenador_required
 def editar_material(request, material_id):
     material = get_object_or_404(Material, id=material_id)
 
@@ -227,8 +234,7 @@ def editar_material(request, material_id):
     return render(request, 'cursos/editar_material.html', {'form': form, 'material': material})
 
 
-@login_required
-@user_passes_test(_is_staff)
+@coordenador_required
 @require_POST
 def excluir_material(request, material_id):
     material = get_object_or_404(Material, id=material_id)
@@ -243,8 +249,7 @@ def excluir_material(request, material_id):
 # Gestão de Cursos e Módulos
 # ---------------------------------------------------------------------------
 
-@login_required
-@user_passes_test(_is_staff)
+@coordenador_required
 def cadastrar_curso(request):
     if request.method == 'POST':
         form = CursoForm(request.POST, request.FILES)
@@ -257,8 +262,7 @@ def cadastrar_curso(request):
     return render(request, 'cursos/cadastrar_curso.html', {'form': form})
 
 
-@login_required
-@user_passes_test(_is_staff)
+@coordenador_required
 def cadastrar_modulo(request):
     if request.method == 'POST':
         form = ModuloForm(request.POST)
@@ -275,8 +279,7 @@ def cadastrar_modulo(request):
 # Galeria
 # ---------------------------------------------------------------------------
 
-@login_required
-@user_passes_test(_is_staff)
+@coordenador_required
 def gerenciar_galeria(request):
     fotos = Galeria.objects.all().order_by('-data_postagem')
 
@@ -292,8 +295,7 @@ def gerenciar_galeria(request):
     return render(request, 'cursos/gerenciar_galeria.html', {'fotos': fotos, 'form': form})
 
 
-@login_required
-@user_passes_test(_is_staff)
+@coordenador_required
 @require_POST
 def excluir_foto(request, foto_id):
     foto = get_object_or_404(Galeria, id=foto_id)

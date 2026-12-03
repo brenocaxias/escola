@@ -7,11 +7,33 @@
     <p style="color: #888; margin-bottom: 30px;">Conteúdo e materiais de apoio</p>
 
     <div style="display: grid; gap: 30px;">
-        {% for modulo in curso.modulos.all %}
+        {% for modulo in modulos %}
             <div class="modulo-section">
                 <h2 style="color: #fff; border-left: 4px solid {{ curso.cor_neon }}; padding-left: 15px; margin-bottom: 20px;">
                     {{ modulo.titulo }}
                 </h2>
+
+                {% if modulo.descricao %}
+                    <p style="color: #888; margin: -10px 0 20px 19px;">{{ modulo.descricao }}</p>
+                {% endif %}
+
+                {# --- AULAS DO MÓDULO --- #}
+                {% for aula in modulo.aulas.all %}
+                    <div class="glass-card" style="padding: 20px; margin-bottom: 15px; border: 1px solid {{ curso.cor_neon }}44;">
+                        <h3 style="margin: 0 0 10px; font-size: 1.1rem; color: #fff;">
+                            <i class="fas fa-chalkboard-teacher" style="color: {{ curso.cor_neon }};"></i>
+                            Aula {{ aula.ordem }} — {{ aula.titulo }}
+                        </h3>
+                        <div style="color: #ccc; line-height: 1.6;">{{ aula.conteudo_texto|linebreaks }}</div>
+                        {% if aula.embed_url %}
+                            <div style="margin-top: 15px; position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px;">
+                                <iframe src="{{ aula.embed_url }}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
+                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                        allowfullscreen></iframe>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
 
                 <div style="display: grid; gap: 15px;">
                     {% for material in modulo.materiais.all %}

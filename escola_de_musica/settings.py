@@ -1,8 +1,14 @@
 import os
 from pathlib import Path
+
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Carrega o .env local (em produção as variáveis vêm do ambiente do Render).
+load_dotenv(BASE_DIR / '.env')
 
 # --- SEGURANÇA ---
 SECRET_KEY = os.getenv('SECRET_KEY')
@@ -14,7 +20,7 @@ DEBUG = os.getenv('DEBUG', 'False') == 'True'
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
 
 CSRF_TRUSTED_ORIGINS = [
-    os.getenv('CSRF_TRUSTED_ORIGIN', 'https://example.onrender.com')
+    os.getenv('CSRF_TRUSTED_ORIGIN', 'https://emg-g6ct.onrender.com')
 ]
 
 X_FRAME_OPTIONS = 'SAMEORIGIN'
@@ -68,13 +74,22 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'escola_de_musica.wsgi.application'
 
-# --- BANCO DE DADOS (PostgreSQL via DATABASE_URL) ---
-DATABASES = {
-    'default': dj_database_url.config(
-        default=os.getenv('DATABASE_URL'),
-        conn_max_age=600,
-    )
-}
+# --- BANCO DE DADOS ---
+# Produção: PostgreSQL via DATABASE_URL. Desenvolvimento (DEBUG) sem
+# DATABASE_URL: SQLite local.
+if os.getenv('DATABASE_URL'):
+    DATABASES = {
+        'default': dj_database_url.parse(os.environ['DATABASE_URL'], conn_max_age=600),
+    }
+elif DEBUG:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+else:
+    raise ImproperlyConfigured("DATABASE_URL não definida (obrigatória com DEBUG=False).")
 
 # --- INTERNACIONALIZAÇÃO ---
 LANGUAGE_CODE = 'pt-BR'
@@ -103,15 +118,25 @@ AWS_QUERYSTRING_EXPIRE = 3600
 AWS_S3_FILE_OVERWRITE = False
 
 # --- STORAGES ---
+# Produção: uploads no Backblaze B2. Desenvolvimento (DEBUG) sem credenciais
+# do B2: uploads em MEDIA_ROOT (media/).
+B2_CONFIGURADO = bool(AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY)
+
+if B2_CONFIGURADO:
+    DEFAULT_STORAGE_BACKEND = "storages.backends.s3boto3.S3Boto3Storage"
+elif DEBUG:
+    DEFAULT_STORAGE_BACKEND = "django.core.files.storage.FileSystemStorage"
+else:
+    raise ImproperlyConfigured("B2_KEY_ID/B2_APP_KEY não definidas (obrigatórias com DEBUG=False).")
+
 STORAGES = {
     "default": {
-        "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+        "BACKEND": DEFAULT_STORAGE_BACKEND,
     },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.StaticFilesStorage",
     },
 }
-STATICFILES_STORAGE = "whitenoise.storage.StaticFilesStorage"
 
 WHITENOISE_USE_FINDERS = True
 WHITENOISE_MANIFEST_STRICT = False
